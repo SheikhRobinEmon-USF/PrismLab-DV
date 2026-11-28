@@ -3,7 +3,7 @@
 PrismLab is a collection of five interactive studies built around questions the public data can answer. Each case combines an explorable dashboard, findings, a conclusion, source notes and CSV export.
 
 [Explore the five cases](https://sheikhrobinemon-usf.github.io/PrismLab-DV/)
-![The PrismLab collection featuring Grid Atlas and four more studies](docs/screenshots/research-collection.webp)
+![The PrismLab collection featuring Grid Atlas and four more studies](docs/screenshots/prismlab-editorial.webp)
 
 | Case | Scope | Public source |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ PrismLab is a collection of five interactive studies built around questions the 
 | [New York rides again](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/transit-recovery/) | Recovery across transit modes | MTA Open Data |
 | [The seismic atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/seismic-atlas/) | Where large earthquakes are recorded | USGS Earthquake Catalog |
 
-[Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md)
+[UI and UX research](docs/ui-ux-research.md) · [Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md)
 
 ## Run locally
 

@@ -1,9 +1,10 @@
 import type { NewCase } from "./cases";
 
 type Note = { title: string; text: string };
-type Narrative = { findings: Note[]; conclusion: string; method: string; caveat: string; reference: string };
+type Narrative = { lead: string; findings: Note[]; conclusion: string; method: string; caveat: string; reference: string };
 export const notes: Record<NewCase["slug"], Narrative> = {
   warming: {
+    lead: "Ten-year averages climbed from −0.21°C to +1.01°C.",
     findings: [
       { title: "The long view", text: "The ten-year average rose from −0.21°C in 1880–1889 to +1.01°C in 2016–2025, relative to the same 1951–1980 baseline." },
       { title: "Year-to-year variation", text: "The annual anomaly fell from +1.28°C in 2024 to +1.19°C in 2025. Both years sit far above the baseline." },
@@ -15,6 +16,7 @@ export const notes: Record<NewCase["slug"], Narrative> = {
     reference: "https://data.giss.nasa.gov/gistemp/faq/",
   },
   "digital-divide": {
+    lead: "Global internet use rose by 17.3 percentage points from 2019 to 2024.",
     findings: [
       { title: "The world moved online", text: "Reported global internet use rose from 53.9% of the population in 2019 to 71.2% in 2024, a 17.3 percentage-point increase." },
       { title: "Levels differ", text: "Norway was at 99.0% in 2024, while Kenya was at about 35.0%. Those rates describe use across each country’s population." },
@@ -26,6 +28,7 @@ export const notes: Record<NewCase["slug"], Narrative> = {
     reference: "https://databank.worldbank.org/metadataglossary/world-development-indicators/series/IT.NET.USER.ZS",
   },
   "transit-recovery": {
+    lead: "Subway use rose from 8% to 77% of its pre-pandemic comparison.",
     findings: [
       { title: "The initial collapse", text: "The subway averaged 8% of comparable pre-pandemic use in April 2020. By December 2024 it had recovered to about 77%." },
       { title: "Rail recovered unevenly", text: "In December 2024, Long Island Rail Road averaged 94% of its comparison level and Metro-North averaged 85%. Buses averaged 66%." },
@@ -37,6 +40,7 @@ export const notes: Record<NewCase["slug"], Narrative> = {
     reference: "https://data.ny.gov/api/views/vxuj-8kew/files/fc2ea67b-9c84-4be2-b6ff-6de689d84e9d?download=true",
   },
   "seismic-atlas": {
+    lead: "One in ten catalog earthquakes of magnitude 6 or higher reached magnitude 7.",
     findings: [
       { title: "A concentrated geography", text: "The epicenter map shows repeated clusters around the Pacific margin. Many events in the catalog are offshore." },
       { title: "A steep drop at higher magnitudes", text: "Of the 3,874 catalog earthquakes of magnitude 6.0 or above, 387 were magnitude 7.0 or above, about one in ten." },

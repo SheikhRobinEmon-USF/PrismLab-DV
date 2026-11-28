@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ChevronDown, Pause, Play } from "lucide-react";
+import { EvidenceTable, type Evidence } from "./evidence-table";
+import { viewReset } from "./view-state";
 
 export const format = (value: number | null | undefined, digits = 1) =>
   value == null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: digits });
@@ -20,6 +22,11 @@ export function Picker({ label, value, set, children }: { label: string; value: 
 export function TimeControl({ label, values, value, set }: { label: string; values: string[]; value: string; set: (value: string) => void }) {
   const [playing, setPlaying] = useState(false);
   const index = values.indexOf(value);
+  useEffect(() => {
+    const stop = () => setPlaying(false);
+    window.addEventListener(viewReset, stop);
+    return () => window.removeEventListener(viewReset, stop);
+  }, []);
   useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(() => {
@@ -46,12 +53,13 @@ export function Metrics({ items }: { items: { label: string; value: string; note
   </div>;
 }
 
-export function Panel({ title, detail, controls, wide, children }: {
-  title: string; detail?: string; controls?: ReactNode; wide?: boolean; children: ReactNode;
+export function Panel({ title, detail, controls, wide, evidence, children }: {
+  title: string; detail?: string; controls?: ReactNode; wide?: boolean; evidence?: Evidence; children: ReactNode;
 }) {
   return <section className={"case-panel" + (wide ? " wide" : "")} aria-label={title}>
     <div className="case-panel-head"><div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>{controls}</div>
     {children}
+    {evidence && <EvidenceTable evidence={evidence} />}
   </section>;
 }
 

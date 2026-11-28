@@ -1,0 +1,42 @@
+# PrismLab UI and UX research
+
+November 28, 2026
+
+## Scope and method
+
+This review covers the case library, the reading and exploration workflow across the five case studies, and the entry to the dataset studio. It combines a walkthrough of the previous production build, an inspection of the chart and navigation components, and a benchmark of public data publications, visualization platforms, usability guidance, and accessibility standards. The benchmark is a design comparison. The project has yet to run moderated reader sessions or measure real visitor behavior.
+
+The core task is to verify a case study’s claim. A reader should be able to state the finding, see who produced the data, change a filter, inspect the underlying number, and return to the same view later. An analyst needs the same path plus a copyable reference and an export. Those two jobs informed the reading order and controls.
+
+## Industry benchmark
+
+| Reference | Observed principle or pattern | Application to PrismLab |
+| --- | --- | --- |
+| Segel and Heer, *Narrative Visualization* | A visualization can lead with a guided narrative and then offer room to explore. Their examples distinguish the author’s sequence from the reader’s discovery. | A case now opens with the question, a stated finding, a source, and a preset that immediately demonstrates a useful comparison. The dashboard remains open to independent exploration. [Stanford Visualization Group](https://vis.stanford.edu/papers/narrative.html) |
+| Our World in Data, *Electricity mix* | The interactive example exposes chart and table views and makes the data, citation and download visible. Its URL carries variables including the selected metric and view. | Dashboard filters have shareable URLs. Every chart and map has native data access nearby, with provider names and explicit units. The major view actions are next to the dashboard heading. [Grapher example in table view](https://ourworldindata.org/grapher/electricity-mix?frequency=annual&metric=by_source&source=total&tab=table) |
+| Office for National Statistics, visualization guidance | Titles and subtitles explain the finding, measurement and context. Opening interactive views should communicate something before the reader touches controls. | Opening statistics stay tied to their original year and population. Selected values change separately inside the dashboard. The sources are discoverable from the lead and the methodology section. [Chart text](https://service-manual.ons.gov.uk/data-visualisation/guidance/chart-text) · [Interactive charts](https://service-manual.ons.gov.uk/data-visualisation/guidance/interactive-charts-and-animations) |
+| Financial Times, *Visual Vocabulary* | Select the encoding for the analytical task, including change over time, magnitude, distribution and spatial relationships. | Time series, rank bars, monthly heatmaps and the seismic map have distinct purposes. The redesign keeps those encodings and gives them a common visual hierarchy. [Financial Times Visual Vocabulary](https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary) |
+| Datawrapper | Values, annotations and direct labels work together, with responsive treatment of labels. Keyboard and data downloads are part of reading a graphic. | Larger hit areas, nearby values, accessible tables, named series and units reduce dependence on tooltips. The World series in connectivity is dashed and identified in text. [Line chart documentation](https://www.datawrapper.de/docs/how-to-create-a-line-chart) · [Accessibility](https://www.datawrapper.de/docs/how-we-make-sure-our-charts-maps-and-tables-are-accessible) |
+| Nielsen Norman Group | Progressive disclosure keeps secondary detail available while making the primary task easier to find. Recognition and recovery are especially important in complex interfaces. | Charts open with usable defaults. Values are one disclosure away, and tables paginate so long series remain manageable. Reset returns supported filters to the default view and stops playback. [Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) · [Heuristics for complex applications](https://www.nngroup.com/articles/usability-heuristics-complex-applications/) |
+| Tableau | Start with a clear dashboard purpose, put important views first, and design for the actual screen size. | Mobile readers get a compact context block, early section navigation, stacked graphics, and alternate value access. The case index lets readers compare five topics without opening each one. [Effective dashboards](https://help.tableau.com/current/pro/desktop/en-us/dashboards_best_practices.htm) |
+| W3C WAI | Complex graphics benefit from short identification and a longer equivalent, which can use a structured table. WCAG 2.2 addresses keyboard focus, reflow and target size. | Each plot has a named region or description as well as nearby data in a captioned HTML table. Keyboard navigation, focus visibility, reduced motion, and 320-pixel layouts are included in the checks. [Complex images](https://www.w3.org/WAI/tutorials/images/complex/) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/) |
+
+## Findings from the PrismLab audit
+
+| Priority | Previous friction | Redesign |
+| --- | --- | --- |
+| Highest | The reader could reach the controls before seeing the explanation that made a case worth exploring. The large photo headers took up substantial space on phones. | The opening now pairs a plain-language question with a named statistic, time coverage, attributed evidence, and an example action. Research pages use a compact split masthead instead of placing all text over photography. |
+| Highest | Important values were often encoded inside a canvas or map, with download as the independent route to the rows. | Each explorer plot has a captioned, paginated HTML table. The table follows the pending filters, time range, and units of the associated figure. Visible tables can be read by keyboard or assistive technology. |
+| High | A selected year or country was lost on reload or when someone shared the page. | Supported filter and display choices are validated and recorded in the URL. Copy view link includes the explorer anchor. Reset removes the case's view options while retaining unrelated URL options. |
+| High | Case pages relied on sequential next and back links. The library cards did not show the evidence readers would find. | The library shows the lead figure and publisher for each case. A shared header, section links, and five-case footer support lateral navigation. |
+| Medium | The collection and Grid Atlas used different publication treatments. Text and plots competed with the dark surfaces and pale chart marks. | All five case pages share the editorial paper, serif headline, tint system and study navigation. Plot labels and mark colors are tuned for light surfaces. The dataset studio stays available through the shared header. |
+
+## Mobile measurement
+
+In headless Chromium at 390 × 844 CSS pixels, with no scroll and after the primary chart rendered, the climate plot moved from 875 to 777 pixels from the top of the document. The Grid Atlas plot moved from 844 to 841 pixels while the page gained the source and preset entry. In both cases the guided action placed keyboard focus on the explorer and brought its top to 66 pixels from the viewport top. These are layout measurements on two routes. They do not measure loading time or human task speed.
+
+## Verification and next research
+
+The release checks cover a reader following a case preset, opening and paging its table, copying a filtered URL, reopening it, and resetting the view. A second test restores a Grid Atlas geography, year, chart units and map mode from a URL. Existing coverage exercises each case, keyboard navigation, offline data, exports, and Chromium axe checks. Automated checks cannot demonstrate how easily a first-time reader understands the evidence.
+
+For moderated validation, ask readers to find the World and Kenya values for a specified year, send the selected view to a second participant, then identify a limit of the transit comparison from the methodology. Include keyboard-only and screen-reader sessions and test on actual mobile browsers. Record task completion, source discoverability, errors in interpreting a number, and the time it takes to verify a claim. Use that evidence to decide whether more chart annotations or different chart types are warranted.

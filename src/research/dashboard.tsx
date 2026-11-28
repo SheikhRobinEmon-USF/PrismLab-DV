@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 import { asset } from "../assets";
 import { caseHref, cases, type NewCase } from "./cases";
 import { notes } from "./notes";
+import { CollectionFooter, PublicationHeader, StudyNav, StudyTrail } from "./publication";
+import { GuidedView, ViewActions } from "./view-state";
 import type { TemperatureData } from "./temperature";
 import type { ConnectivityData } from "./connectivity";
 import type { TransitData } from "./transit";
@@ -44,24 +46,27 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
 
   return <div className="research-site" data-theme={item.theme}>
     <a className="research-skip" href="#case-charts">Skip to charts</a>
-    <header className="research-header">
-      <div className="research-width research-header-inner">
-        <Link href="/" className="research-brand"><span><Activity size={20} aria-hidden /></span>PrismLab</Link>
-        <nav aria-label="Case navigation"><Link href="/"><ArrowLeft size={15} aria-hidden />All cases</Link><a href="#case-method">Sources</a></nav>
-      </div>
-    </header>
+    <PublicationHeader current={item} />
     <main className="research-width case-main">
-      <section className="case-hero" style={{ "--cover": `url("${asset(item.image)}")` } as React.CSSProperties}>
-        <div>
+      <StudyTrail item={item} />
+      <section className="case-hero">
+        <div className="case-intro-copy">
           <p className="research-kicker">{item.category} · {item.period}</p>
           <h1>{item.name}</h1>
           <p>{item.question}</p>
-          <a className="research-button primary" href="#case-charts">Explore the data <ArrowDown size={16} aria-hidden /></a>
+          <div className="case-lead">
+            <strong>{item.result}</strong><span>{item.resultLabel}</span>
+          </div>
+          <a className="case-source" href={item.sourceUrl} target="_blank" rel="noreferrer">{item.source} <ArrowUpRight size={14} aria-hidden /></a>
         </div>
-        <aside className="case-stat"><strong>{item.result}</strong><span>{item.resultLabel}</span></aside>
+        <div className="case-cover" style={{ "--cover": `url("${asset(item.image)}")` } as React.CSSProperties} aria-hidden />
       </section>
-      <section id="case-charts" className="case-data" aria-labelledby="case-charts-title">
-        <div className="research-section-head"><h2 id="case-charts-title">Explore the data</h2><a href="#case-findings">Jump to findings <ArrowDown size={16} aria-hidden /></a></div>
+      <div className="case-takeaway"><h2>{narrative.findings[0].title}</h2><p>{narrative.lead}</p><GuidedView slug={item.slug} anchor="case-charts" /></div>
+      <StudyNav sections={[
+        { id: "case-charts", label: "Charts" }, { id: "case-findings", label: "Findings" }, { id: "case-method", label: "Sources" },
+      ]} />
+      <section id="case-charts" tabIndex={-1} className="case-data" aria-labelledby="case-charts-title">
+        <div className="research-section-head"><h2 id="case-charts-title">Explore the data</h2><ViewActions slug={item.slug} anchor="case-charts" /></div>
         {data ? <CaseCharts key={item.slug} slug={item.slug} data={data} /> :
           error ? <div role="alert" className="case-panel"><p>This dataset could not load.</p>
             <button type="button" onClick={() => { setError(false); tryAgain(value => value + 1); }}>Retry data load</button></div> :
@@ -79,9 +84,8 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
           <a href={narrative.reference} target="_blank" rel="noreferrer">Source methodology <ArrowUpRight size={15} aria-hidden /></a>
         </div>
       </section>
+      <Link className="case-next" href={caseHref(next.slug)}>Next case · {next.name}</Link>
     </main>
-    <footer className="research-width research-footer">
-      <Link href="/"><ArrowLeft size={15} aria-hidden />All cases</Link><Link href={caseHref(next.slug)}>Next case · {next.name} <ArrowRight size={16} aria-hidden /></Link>
-    </footer>
+    <CollectionFooter current={item} />
   </div>;
 }

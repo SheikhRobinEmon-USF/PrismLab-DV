@@ -11,9 +11,9 @@ import { asset } from "../assets";
 echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, GeoComponent, GridComponent, MarkLineComponent,
   TooltipComponent, VisualMapComponent, CanvasRenderer]);
 
-export const ink = "#a8bacf";
-export const mutedLine = "#2b3f50";
-export const chartColors = ["#83dbed", "#f7aa83", "#b6a6fc", "#d7ed89", "#f0bd62"];
+export const ink = "#4f6166";
+export const mutedLine = "#d7dfda";
+export const chartColors = ["#157283", "#a94a36", "#694c9e", "#4f6a2a", "#966025"];
 export const tip = { backgroundColor: "#132336", borderColor: "#486077", textStyle: { color: "#f1f7ff" }, confine: true };
 export const category = (data: string[], interval?: number) => ({
   type: "category" as const, data, axisTick: { show: false }, axisLine: { lineStyle: { color: mutedLine } },
@@ -30,7 +30,7 @@ export const line = (name: string, values: (number | null)[], color: string) => 
 });
 export const yearMarker = (label: string) => ({
   silent: true, symbol: "none", label: { show: false },
-  lineStyle: { color: "#b8cadb", type: "dashed" as const, opacity: .8 }, data: [{ xAxis: label }],
+  lineStyle: { color: "#819692", type: "dashed" as const, opacity: .8 }, data: [{ xAxis: label }],
 });
 export const escaped = (text: string) => text.replace(/[&<>"]/g, value => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[value] ?? "");
 

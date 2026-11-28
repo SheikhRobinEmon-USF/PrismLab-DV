@@ -1,15 +1,15 @@
 import worldData from "./world.json";
 
 export const fuels = [
-  { name: "Coal", color: "#f3a46e" },
-  { name: "Gas", color: "#da776f" },
-  { name: "Other fossil", color: "#9c695f" },
-  { name: "Hydro", color: "#54a8c1" },
-  { name: "Solar", color: "#d6f477" },
-  { name: "Wind", color: "#84d9b6" },
-  { name: "Nuclear", color: "#9f99ed" },
-  { name: "Bioenergy", color: "#6fba83" },
-  { name: "Other renewables", color: "#77a1a9" },
+  { name: "Coal", color: "#a75239" },
+  { name: "Gas", color: "#b66a5b" },
+  { name: "Other fossil", color: "#77574e" },
+  { name: "Hydro", color: "#287691" },
+  { name: "Solar", color: "#a17b22" },
+  { name: "Wind", color: "#237b66" },
+  { name: "Nuclear", color: "#7162a1" },
+  { name: "Bioenergy", color: "#50753e" },
+  { name: "Other renewables", color: "#61858d" },
 ] as const;
 
 export type Row = [year: number, total: number, clean: number, fossil: number, windSolar: number | null, ...fuels: (number | null)[]];

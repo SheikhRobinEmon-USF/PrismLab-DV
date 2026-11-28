@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useViewChoice } from "./view-state";
 import type { EChartsOption } from "echarts";
 import { Chart, category, chartColors, defaultGrid, line, scale, tip, yearMarker } from "./charts";
 import { Export, Metrics, Panel, Picker, TimeControl, Toggle, format, signed } from "./parts";
@@ -11,14 +11,14 @@ const years = Array.from({ length: 25 }, (_, index) => String(2000 + index));
 const percentage = (value: number | null | undefined) => value == null ? "—" : format(value) + "%";
 
 export default function Connectivity({ data }: { data: ConnectivityData }) {
-  const [year, setYear] = useState("2024");
-  const [id, setId] = useState("IND");
-  const [region, setRegion] = useState("");
-  const [metric, setMetric] = useState("Adoption");
   const world = data.rows.find(area => area.id === "WLD")!;
   const places = data.rows.filter(area => area.id !== "WLD");
-  const area = places.find(area => area.id === id)!;
   const regions = Array.from(new Set(places.map(item => item.region))).sort();
+  const [year, setYear] = useViewChoice<string>("year", "2024", years);
+  const [id, setId] = useViewChoice<string>("economy", "IND", value => places.some(place => place.id === value));
+  const [region, setRegion] = useViewChoice<string>("region", "", regions);
+  const [metric, setMetric] = useViewChoice<string>("ranking", "Adoption", ["Adoption", "5-year gain"]);
+  const area = places.find(area => area.id === id)!;
   const observation = area.values[year];
   const baseline = area.values[+year - 5];
   const global = world.values[year];
@@ -37,7 +37,7 @@ export default function Connectivity({ data }: { data: ConnectivityData }) {
     xAxis: category(years, 4), yAxis: scale(value => value + "%", 0, 100),
     series: [
       { ...line(area.name, years.map(key => area.values[key] ?? null), chartColors[2]), markLine: yearMarker(year) },
-      line("World", years.map(key => world.values[key] ?? null), chartColors[0]),
+      { ...line("World", years.map(key => world.values[key] ?? null), chartColors[0]), lineStyle: { type: "dashed", width: 2.4 } },
     ],
   };
   return <>
@@ -53,12 +53,16 @@ export default function Connectivity({ data }: { data: ConnectivityData }) {
       { label: "Five-year change", value: observation == null || baseline == null ? "—" : signed(observation - baseline) + " pp", note: `${area.name} · ${+year - 5}–${year}` },
     ]} />
     <div className="case-panels connectivity-panels">
-      <Panel title="The expansion of internet use" detail={area.name + " in violet · World in cyan"}>
+      <Panel title="The expansion of internet use" detail={area.name + " · solid line / World · dashed line"}
+        evidence={{ caption: "World Bank / ITU internet adoption", columns: ["Year", area.name + " (%)", "World (%)"],
+          rows: years.map(key => [key, area.values[key], world.values[key]]) }}>
         <Chart option={trend} label={`Internet use in ${area.name} compared with the world from 2000 to 2024`}
           chooseX={index => { if (years[index]) setYear(years[index]); }} />
         <p className="case-chart-note">{observation != null && global != null ? `${area.name} vs. the world in ${year} · ${signed(observation - global)} percentage points` : "No comparable observation for the selected year."}</p>
       </Panel>
       <Panel title="Rank economies" detail={`${comparable.length} comparable economies in ${year}`}
+        evidence={{ caption: "World Bank / ITU economy ranking", columns: ["Economy", levels ? "Share online (%)" : "Five-year change (pp)"],
+          rows: comparable.map(item => [item.name, item.value.toFixed(2)]) }}
         controls={<Picker label="Region" value={region} set={setRegion}><option value="">All regions</option>
           {regions.map(item => <option key={item}>{item}</option>)}</Picker>}>
         <Toggle options={["Adoption", "5-year gain"]} label="Internet ranking measure" value={metric} choose={setMetric} />

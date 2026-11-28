@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useViewChoice } from "./view-state";
 import type { EChartsOption } from "echarts";
 import { Chart, category, chartColors, defaultGrid, ink, line, scale, tip, yearMarker } from "./charts";
 import { Export, Metrics, Panel, TimeControl, Toggle, mean, signed } from "./parts";
@@ -8,16 +9,16 @@ import { Export, Metrics, Panel, TimeControl, Toggle, mean, signed } from "./par
 export type TemperatureData = { rows: [number, number, ...(number | null)[]][] };
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const chartFormat = (value: number) => signed(value, 2) + "°C";
-const cold = "#79a9f1";
-const hot = "#ff9b73";
+const cold = "#326895";
+const hot = "#a64636";
 const monthlyColor = (value: number) => value < 0 ? cold : hot;
 
 export default function Temperature({ data }: { data: TemperatureData }) {
   const rows = data.rows;
-  const [year, setYear] = useState(String(rows.at(-1)![0]));
-  const [range, setRange] = useState("All years");
-  const [month, setMonth] = useState("Jan");
+  const [range, setRange] = useViewChoice<string>("range", "All years", ["All years", "Since 1970"]);
   const rangeRows = range === "All years" ? rows : rows.filter(row => row[0] >= 1970);
+  const [year, setYear] = useViewChoice<string>("year", String(rows.at(-1)![0]), value => rangeRows.some(row => String(row[0]) === value));
+  const [month, setMonth] = useViewChoice<string>("month", "Jan", months);
   const focus = rows.findIndex(row => String(row[0]) === year);
   const selected = rows[focus];
   const monthScale = useMemo(() => {
@@ -47,7 +48,7 @@ export default function Temperature({ data }: { data: TemperatureData }) {
       return months[x] + " " + recent[y][0] + " · " + chartFormat(value);
     } },
     visualMap: { min: -1.6, max: 1.6, orient: "horizontal", bottom: 2, left: "center", itemWidth: 9, itemHeight: 120,
-      text: ["+1.6°C", "−1.6°C"], textStyle: { color: ink }, inRange: { color: ["#497bc7", "#273b55", "#f1aa78", "#d84843"] } },
+      text: ["+1.6°C", "−1.6°C"], textStyle: { color: ink }, inRange: { color: ["#326895", "#f4f1e9", "#e6a27f", "#a63f37"] } },
     series: [{ type: "heatmap", data: recent.flatMap((row, y) => row.slice(2).flatMap((value, x) => value == null ? [] : [[x, y, value]])),
       emphasis: { itemStyle: { borderColor: "white", borderWidth: 2 } } }],
   };
@@ -70,6 +71,8 @@ export default function Temperature({ data }: { data: TemperatureData }) {
     ]} />
     <div className="case-panels">
       <Panel wide title="A warming trend through time" detail="Annual anomalies in orange · trailing 10-year mean in blue"
+        evidence={{ caption: "NASA GISTEMP annual anomalies", columns: ["Year", "Annual anomaly (°C)", "Trailing 10-year mean (°C)"],
+          rows: rangeRows.map((row, index) => [row[0], row[1], decades[rows.length - rangeRows.length + index]?.toFixed(3)]) }}
         controls={<Toggle options={["All years", "Since 1970"]} label="Temperature date range" value={range} choose={value => {
           setRange(value); if (value !== "All years" && +year < 1970) setYear("1970");
         }} />}>
@@ -77,7 +80,8 @@ export default function Temperature({ data }: { data: TemperatureData }) {
           if (rangeRows[index]) setYear(String(rangeRows[index][0]));
         }} />
       </Panel>
-      <Panel title="Heat across the calendar" detail="Select a cell to inspect that month and year">
+      <Panel title="Heat across the calendar" detail="Select a cell to inspect that month and year"
+        evidence={{ caption: "NASA GISTEMP monthly anomalies (°C)", columns: ["Year", ...months], rows: recent.map(row => [row[0], ...row.slice(2)]) }}>
         <Chart option={calendar} label="Heatmap of monthly temperature anomalies by year" choose={hit => {
           if (Array.isArray(hit.value)) {
             const [x, y] = hit.value as number[];
@@ -86,7 +90,9 @@ export default function Temperature({ data }: { data: TemperatureData }) {
           }
         }} />
       </Panel>
-      <Panel title={`The months of ${year}`} detail="Choose a bar or use the month selector"
+      <Panel title={`The months of ${year}`} detail="Difference from the 1951–1980 monthly baseline"
+        evidence={{ caption: `NASA GISTEMP monthly anomalies in ${year}`, columns: ["Month", "Anomaly (°C)"],
+          rows: months.map((month, index) => [month, selected[index + 2]]) }}
         controls={<label className="case-picker">Month<select value={month} onChange={event => setMonth(event.target.value)}>{months.map(item => <option key={item}>{item}</option>)}</select></label>}>
         <Chart option={monthly} label={`Monthly temperature anomalies in ${year}`} choose={hit => setMonth(hit.name)} />
         <p className="case-chart-note">{month} {year} · {selected[2 + months.indexOf(month)] == null ? "Unavailable" : chartFormat(selected[2 + months.indexOf(month)]!)}</p>

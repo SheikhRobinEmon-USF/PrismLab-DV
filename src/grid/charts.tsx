@@ -12,10 +12,10 @@ import { firstYear, getMix, number, percent, recentYear, whole, years, type Area
 echarts.use([LineChart, MapChart, PieChart, GridComponent, MarkLineComponent, MarkPointComponent,
   TooltipComponent, VisualMapComponent, CanvasRenderer]);
 
-export const cleanColor = "#d4f475";
-export const fossilColor = "#f4a67b";
-const text = "#a3b4c7";
-const border = "#26384a";
+export const cleanColor = "#127060";
+export const fossilColor = "#a14c32";
+const text = "#52646a";
+const border = "#d5ded9";
 
 function useReducedMotion() {
   const [reduce, setReduce] = useState(false);
@@ -102,18 +102,18 @@ export function Timeline({ area, row, year, unit, enabled, choose }: {
       series: series.map((item, index) => ({
         id: item.id, name: item.name, type: "line", connectNulls: false, smooth: 0.19,
         showSymbol: false, symbol: "circle", symbolSize: 7, color: item.color,
-        lineStyle: { width: item.id === "clean" ? 3 : 2.4, color: item.color },
+        lineStyle: { width: item.id === "clean" ? 3 : 2.4, color: item.color, type: item.id === "clean" ? "solid" : "dashed" },
         data: years.map(time => {
           const entry = values.get(time);
           return entry && enabled.includes(item.id) ? getValue(entry, item.index) : null;
         }),
         areaStyle: item.id === "clean" ? { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: "rgba(212,244,117,.23)" }, { offset: 1, color: "rgba(212,244,117,0)" },
+          { offset: 0, color: "rgba(18,112,96,.17)" }, { offset: 1, color: "rgba(18,112,96,0)" },
         ]) } : undefined,
         markLine: index === 0 ? { silent: true, symbol: "none", label: { show: false },
           lineStyle: { color: "#71889b", type: "dashed", opacity: .75 }, data: [{ xAxis: String(year) }] } : undefined,
         markPoint: { silent: true, symbol: "circle", symbolSize: 12, label: { show: false },
-          itemStyle: { color: item.color, borderColor: "#111d2a", borderWidth: 2.5 },
+          itemStyle: { color: item.color, borderColor: "#fffdfa", borderWidth: 2.5 },
           data: row && enabled.includes(item.id) ? [{ name: String(year), coord: [String(year), getValue(row, item.index)] }] : [] },
       })),
     };
@@ -137,7 +137,7 @@ export function MixChart({ row, fuel, choose }: {
     animationDuration: 650, animationDurationUpdate: 360,
     series: [{ type: "pie", radius: ["73%", "94%"], center: ["50%", "50%"], startAngle: 90, minShowLabelAngle: 360,
       label: { show: false }, labelLine: { show: false }, emphasis: { scaleSize: 5 },
-      itemStyle: { borderRadius: 3, borderColor: "#111d2a", borderWidth: 3 },
+      itemStyle: { borderRadius: 3, borderColor: "#fffdfa", borderWidth: 3 },
       data: mix.filter(item => item.value != null && item.value > 0).map(item => ({
         value: item.value!, name: item.name, itemStyle: { color: item.color, opacity: fuel && item.name !== fuel ? .33 : 1 },
       })),
@@ -174,10 +174,10 @@ export function WorldMap({ data, selected, choose }: {
     } },
     visualMap: { type: "continuous", min: 0, max: 100, left: "center", bottom: 8, orient: "horizontal",
       text: ["100% clean", "0%"], textStyle: { color: text }, calculable: false, itemWidth: 9, itemHeight: 130,
-      inRange: { color: ["#3b5368", "#739375", "#d4f475"] } },
+      inRange: { color: ["#3b5368", "#739375", "#127060"] } },
     series: [{ type: "map", map: "grid-atlas-world", top: 8, bottom: 46, layoutCenter: ["50%", "46%"], layoutSize: "126%",
-      roam: false, itemStyle: { areaColor: "#26384a", borderColor: "#111d2a", borderWidth: .65 },
-      emphasis: { label: { show: false }, itemStyle: { areaColor: "#f2ac82" } },
+      roam: false, itemStyle: { areaColor: "#d5ded9", borderColor: "#fffdfa", borderWidth: .65 },
+      emphasis: { label: { show: false }, itemStyle: { areaColor: "#d8a98e" } },
       data: data.map(entry => ({ name: entry.code, value: entry.value,
         itemStyle: entry.code === selected ? { borderColor: "#fff", borderWidth: 1.6 } : undefined })),
     }],

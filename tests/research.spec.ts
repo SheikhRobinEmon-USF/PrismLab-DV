@@ -104,3 +104,39 @@ for (const path of ["./", "cases/warming/", "cases/digital-divide/", "cases/tran
     expect(violations).toEqual([]);
   });
 }
+
+test("a guided view can be shared, reopened, reset, and read as a table", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("cases/digital-divide/");
+  await page.getByRole("button", { name: "Compare Kenya with the world" }).click();
+  const picker = page.getByRole("combobox", { name: "Economy" });
+  await expect(picker).toHaveValue("KEN");
+  await expect(page.getByLabel("Case metrics")).toContainText("35%");
+  const region = page.getByRole("region", { name: "The expansion of internet use" });
+  await region.getByText("View data table", { exact: true }).click();
+  const table = region.getByRole("table", { name: "World Bank / ITU internet adoption" });
+  await expect(table.getByRole("columnheader", { name: "Kenya (%)" })).toBeVisible();
+  await region.getByRole("button", { name: "Next rows" }).click();
+  await expect(table.getByRole("rowheader", { name: "2012" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy view link" }).click();
+  await expect(page.getByText("View link copied.")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).searchParams.get("economy")).toBe("KEN");
+  await page.goto(link);
+  await expect(picker).toHaveValue("KEN");
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await expect(picker).toHaveValue("IND");
+  expect(new URL(page.url()).searchParams.has("economy")).toBe(false);
+});
+
+test("grid links restore a year, geography, units, and map mode", async ({ page }) => {
+  await page.goto("cases/grid-atlas/?year=2024&area=BRA&unit=twh&view=map");
+  await expect(page.getByRole("combobox", { name: "Year", exact: true })).toHaveValue("2024");
+  await expect(page.getByRole("combobox", { name: "Geography" })).toHaveValue("BRA");
+  await expect(page.getByRole("button", { name: "TWh", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Map view" })).toHaveAttribute("aria-pressed", "true");
+  const trend = page.getByRole("region", { name: "Clean vs. fossil power" });
+  await trend.getByText("View data table", { exact: true }).click();
+  await expect(trend.getByRole("table", { name: "Ember generation in Brazil" })).toBeVisible();
+});

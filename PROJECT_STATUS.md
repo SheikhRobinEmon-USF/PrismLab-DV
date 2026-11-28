@@ -1,5 +1,11 @@
 # PrismLab project status
 
+## Research experience redesign
+
+The library and all five case pages share the editorial design, with more visible findings, methodology and lateral navigation. The dashboards provide guided views, shareable filters, reset controls and captioned data tables. The keyboard and viewport checks, preset and table workflow, and filtered-link round trip run in Chromium.
+
+See [the industry benchmark and measured phone layouts](docs/ui-ux-research.md).
+
 ## Maintenance audit
 
 - Selecting the same chart point repeatedly preserves the records and evidence. The baseline query runs independently and its error stays with the comparison. Comparison deltas use complete filter states with compatible fields and missing-value handling.
