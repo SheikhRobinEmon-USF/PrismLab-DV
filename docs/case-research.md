@@ -12,7 +12,7 @@ Each case asks a separate question, uses a reproducible public snapshot and incl
 
 ## Reproduce the four new data snapshots
 
-Download the five files below into one directory. Run `python scripts/prepare-cases.py <directory>`. Each output embeds the SHA-256 digests of its input files under `provenance`. Revise the research numbers and rerun the browser checks if the source agencies revise past observations.
+Download the five files below into one directory. Run `python scripts/prepare-cases.py <directory> --retrieved <YYYY-MM-DD>` with the date the files were downloaded, for example `python scripts/prepare-cases.py ~/prismlab-downloads --retrieved 2026-11-26`. Each output embeds the SHA-256 digests of its input files under `provenance`. Revise the research numbers and rerun the browser checks if the source agencies revise past observations.
 
 | File | Public download | Attribution or terms |
 | --- | --- | --- |
@@ -21,6 +21,34 @@ Download the five files below into one directory. Run `python scripts/prepare-ca
 | `countries.json` | [World Bank economy metadata API](https://api.worldbank.org/v2/country?format=json&per_page=400) | World Bank region and country descriptors. |
 | `mta.json` | [New York State open data API](https://data.ny.gov/resource/vxuj-8kew.json?$limit=5000&$order=date) | [Metropolitan Transportation Authority dataset](https://data.ny.gov/d/vxuj-8kew). The agency replaced this series in January 2025 with one without the baseline ratios. |
 | `quakes.csv` | [USGS ComCat query](https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2000-01-01&endtime=2026-01-01&minmagnitude=6&orderby=time-asc) | [USGS public domain](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public-domain geometry comes from the Grid Atlas basemap. |
+
+## Pinned warming citations
+
+The **Copy citation** action in *A hotter planet* cites one finding: the trailing ten-year global temperature anomaly through 2025. Its link names an archived revision, so it keeps reopening the published value and evidence after `public/research/warming.json` is refreshed.
+
+| Path | Contents |
+| --- | --- |
+| `public/research/warming.json` | Live data for normal visits. Its `revision` field names the archive record it was published as. |
+| `public/research/archive/warming/manifest.json` | Append-only list of published revisions. |
+| `public/research/archive/warming/<id>.json` | The normalized payload (`rows` and `provenance`), byte for byte. |
+| `public/research/archive/warming/<id>.csv` | The evidence CSV behind the cited finding: annual anomaly and trailing mean through the end year. |
+
+A revision ID such as `gistemp-v4-14c7c1469e225f4a` is the first 16 hex characters of a SHA-256 over the data digest, source URL, retrieval date, baseline, input file digests and calculation version (`revisionText` in `src/research/archive.ts` and `revision_id` in `scripts/warming_archive.py`). Each manifest record also stores the calculation description and the materialized finding: window, value, displayed value and text. A pinned view shows that stored value even if a later release changes the method, and the page notes any difference from the current calculation.
+
+The dashboard reads `?snapshot=<id>` and resolves it only through the manifest. It never builds a file path from the query string. It also checks the SHA-256 of the archived payload before rendering. A malformed, unknown or altered revision shows an unavailable notice with a link to the latest case. Visits without `snapshot` load the live file, and older links that carry only `year`, `range` or `month` work as before. A citation link states `snapshot`, `year` and `range` explicitly and ends with `#warming-citation`.
+
+The first revision was archived from the committed November 26, 2026 derivation, whose input digest is `a7b1939d…5e81253`. The NASA download itself was not available during the archive build. The archive therefore holds the public-snapshot derivation and no synthetic data.
+
+### Refreshing the warming data
+
+1. Download a new `temperature.csv` and run `python scripts/prepare-cases.py <directory> --retrieved <YYYY-MM-DD>`. The script writes the live file, a new archive payload and evidence CSV, and appends one manifest record. To archive the live file that is already committed, run `python scripts/warming_archive.py archive --retrieved <YYYY-MM-DD>`.
+2. Run `python scripts/warming_archive.py check`. It fails if any ID is duplicated, does not match its recorded metadata, or points to a missing or altered file, or if a record no longer reproduces its published finding.
+3. Commit the new archive files and manifest with the refreshed data. Never edit, rename or delete a published archive file. The script refuses to overwrite one, and a rerun with identical inputs changes nothing.
+4. If the source date, baseline or end year in the case copy changes, update `src/research/notes.ts` and `src/research/cases.ts` and rerun the browser checks.
+
+`npm test` runs this workflow in a temporary copy of the repository. It uses the test-only fixture `fixtures/warming-revised.json`, which raises annual values from 2020 onward by 0.03°C and has a placeholder input digest. That fixture must never be archived under `public/`. The Chromium tests serve the same fixture as the live dataset to confirm that a copied citation still restores the 2025 value and a byte-identical evidence CSV.
+
+If the citation feature is removed after publishing, keep `public/research/archive/warming/` and a reader for `?snapshot=` so cited links keep resolving.
 
 ## Analysis choices
 

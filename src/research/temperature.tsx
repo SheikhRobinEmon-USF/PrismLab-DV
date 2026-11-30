@@ -5,15 +5,17 @@ import { useViewChoice } from "./view-state";
 import type { EChartsOption } from "echarts";
 import { Chart, category, chartColors, defaultGrid, ink, line, scale, tip, yearMarker } from "./charts";
 import { Export, Metrics, Panel, TimeControl, Toggle, mean, signed } from "./parts";
+import { Citation, type CitationState } from "./citation";
 
-export type TemperatureData = { rows: [number, number, ...(number | null)[]][] };
+/** Normalized GISTEMP rows. The live route also names the archived revision it was published as. */
+export type TemperatureData = { rows: [number, number, ...(number | null)[]][]; revision?: string };
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const chartFormat = (value: number) => signed(value, 2) + "°C";
 const cold = "#326895";
 const hot = "#a64636";
 const monthlyColor = (value: number) => value < 0 ? cold : hot;
 
-export default function Temperature({ data }: { data: TemperatureData }) {
+export default function Temperature({ data, citation }: { data: TemperatureData; citation: CitationState }) {
   const rows = data.rows;
   const [range, setRange] = useViewChoice<string>("range", "All years", ["All years", "Since 1970"]);
   const rangeRows = range === "All years" ? rows : rows.filter(row => row[0] >= 1970);
@@ -62,13 +64,14 @@ export default function Temperature({ data }: { data: TemperatureData }) {
   return <>
     <div className="case-controls">
       <TimeControl label="Year" values={rangeRows.map(row => String(row[0]))} value={year} set={setYear} />
-      <Export filename="nasa-gistemp-anomalies" rows={[["Year", "Annual anomaly (°C)", ...months], ...rangeRows]} />
+      <Export filename={"nasa-gistemp-anomalies" + (citation.pinned && citation.record ? "-" + citation.record.id : "")} rows={[["Year", "Annual anomaly (°C)", ...months], ...rangeRows]} />
     </div>
     <Metrics items={[
       { label: "Annual anomaly", value: chartFormat(selected[1]), note: year + " vs. 1951–1980" },
       { label: "Trailing 10-year mean", value: decades[focus] == null ? "—" : chartFormat(decades[focus]!), note: "Through " + year },
       { label: "Warmest year in this release", value: chartFormat(peak[1]), note: String(peak[0]) + " · all years" },
     ]} />
+    <Citation citation={citation} rows={rows} />
     <div className="case-panels">
       <Panel wide title="A warming trend through time" detail="Annual anomalies in orange · trailing 10-year mean in blue"
         evidence={{ caption: "NASA GISTEMP annual anomalies", columns: ["Year", "Annual anomaly (°C)", "Trailing 10-year mean (°C)"],

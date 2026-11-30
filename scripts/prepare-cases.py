@@ -1,4 +1,5 @@
 """Transform the public source downloads listed in docs/case-research.md."""
+import argparse
 import csv
 import hashlib
 import json
@@ -6,15 +7,23 @@ import sys
 from datetime import date
 from pathlib import Path
 
-if len(sys.argv) != 2:
-    sys.exit("Usage: python scripts/prepare-cases.py <public-downloads-directory>")
+parser = argparse.ArgumentParser(description="Prepare the four public research snapshots.")
+parser.add_argument("downloads", type=Path, help="Directory holding the public source downloads")
+parser.add_argument("--retrieved", required=True, help="Date the downloads were retrieved, YYYY-MM-DD")
+args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
-raw = Path(sys.argv[1])
+sys.path.insert(0, str(root / "scripts"))
+import warming_archive  # noqa: E402
+
+raw = args.downloads
 output = root / "public" / "research"
 
+def provenance(files):
+    return {name: hashlib.sha256((raw / name).read_bytes()).hexdigest() for name in files}
+
 def save(slug, files, data):
-    data["provenance"] = {name: hashlib.sha256((raw / name).read_bytes()).hexdigest() for name in files}
+    data["provenance"] = provenance(files)
     (output / f"{slug}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 def load_json(name):
@@ -30,7 +39,12 @@ def temperature():
             if year <= 2025 and line[13] != "***":
                 rows.append([year, float(line[13]), *[None if value == "***" else float(value) for value in line[1:13]]])
     assert [row[0] for row in rows] == list(range(1880, 2026))
-    save("warming", ["temperature.csv"], {"rows": rows})
+    # The live route gains the revision ID; the immutable archive keeps every published revision.
+    try:
+        record = warming_archive.publish(root, {"rows": rows, "provenance": provenance(["temperature.csv"])}, args.retrieved)
+    except warming_archive.ArchiveError as error:
+        sys.exit("Warming archive error: " + str(error))
+    print("warming", record["id"], record["finding"]["display"])
 
 def connectivity():
     metadata, observations = load_json("internet.json")

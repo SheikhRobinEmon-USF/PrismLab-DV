@@ -5,13 +5,7 @@ import { ArrowDownToLine, ChevronDown, Pause, Play } from "lucide-react";
 import { EvidenceTable, type Evidence } from "./evidence-table";
 import { viewReset } from "./view-state";
 
-export const format = (value: number | null | undefined, digits = 1) =>
-  value == null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: digits });
-export const signed = (value: number, digits = 1) => (value > 0 ? "+" : value < 0 ? "−" : "") + format(Math.abs(value), digits);
-export const mean = (values: (number | null | undefined)[]) => {
-  const present = values.filter((value): value is number => value != null);
-  return present.length ? present.reduce((sum, value) => sum + value, 0) / present.length : null;
-};
+export { format, mean, signed } from "./format";
 
 export function Picker({ label, value, set, children }: { label: string; value: string | number; set: (value: string) => void; children: ReactNode }) {
   return <label className="case-picker"><span>{label}</span>

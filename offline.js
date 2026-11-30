@@ -1,7 +1,7 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'prismlab-' + scope.pathname + ':';
-const cacheName = cachePrefix + '6978e258777e2a5b';
+const cacheName = cachePrefix + 'fdfb95f37a2a5186';
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) {
@@ -19,7 +19,9 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName).catch(() => null);
     const cached = await cache?.match(request);
-    const immutable = relative.startsWith('_next/static/');
+    // Archived research revisions are content-addressed and never rewritten; their manifest can grow.
+    const immutable = relative.startsWith('_next/static/') ||
+      (relative.startsWith('research/archive/') && !relative.endsWith('/manifest.json'));
     if (cached && immutable) return cached;
     try {
       const response = await fetch(request, immutable ? undefined : { cache: 'no-cache' });

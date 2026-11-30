@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link2, RotateCcw } from "lucide-react";
 import type { CaseSlug } from "./cases";
 
@@ -25,6 +25,48 @@ function subscribe(callback: () => void) {
 
 function readSearch() { return window.location.search; }
 function emptySearch() { return ""; }
+
+/** Parameters that pin data rather than filter it: copied view links keep them and Reset leaves them alone. */
+const pinned: Partial<Record<CaseSlug, readonly string[]>> = { warming: ["snapshot"] };
+
+export function useSearchParam(name: string) {
+  return new URLSearchParams(useSyncExternalStore(subscribe, readSearch, emptySearch)).get(name);
+}
+
+/** Build a share link from explicit values, including values that match the current defaults. */
+export function shareUrl(anchor: string, values: Record<string, string>) {
+  const url = new URL(window.location.href);
+  url.search = new URLSearchParams(values).toString();
+  url.hash = anchor;
+  return url.href;
+}
+
+/** Copy text to the clipboard, falling back to a selected read-only field the reader can copy by hand. */
+export function useClipboard() {
+  const [status, setStatus] = useState("");
+  const [manual, setManual] = useState("");
+  const copy = useCallback(async (text: string, copied: string, fallback: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setManual("");
+      setStatus(copied);
+    } catch {
+      setStatus(fallback);
+      setManual(text);
+    }
+  }, []);
+  const clear = useCallback((message = "") => { setManual(""); setStatus(message); }, []);
+  return { status, manual, copy, clear };
+}
+
+export function ManualCopy({ label, value, multiline }: { label: string; value: string; multiline?: boolean }) {
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useEffect(() => { field.current?.focus(); field.current?.select(); }, [value]);
+  const select = (event: { target: HTMLInputElement | HTMLTextAreaElement }) => event.target.select();
+  return multiline
+    ? <textarea ref={field} aria-label={label} value={value} readOnly rows={4} onFocus={select} />
+    : <input ref={field} aria-label={label} value={value} readOnly onFocus={select} />;
+}
 
 function updateView(updates: Record<string, string | null>) {
   const url = new URL(window.location.href);
@@ -69,39 +111,28 @@ export function GuidedView({ slug, anchor }: { slug: CaseSlug; anchor: string })
 export function ViewActions({ slug, anchor }: { slug: CaseSlug; anchor: string }) {
   const search = useSyncExternalStore(subscribe, readSearch, emptySearch);
   const hasView = keys[slug].some(key => new URLSearchParams(search).has(key));
-  const [status, setStatus] = useState("");
-  const [manual, setManual] = useState("");
-  async function copy() {
-    const url = new URL(window.location.href);
-    url.hash = anchor;
-    const params = new URLSearchParams();
-    for (const key of keys[slug]) {
-      const value = url.searchParams.get(key);
-      if (value !== null) params.set(key, value);
+  const { status, manual, copy, clear } = useClipboard();
+  function copyView() {
+    const current = new URL(window.location.href).searchParams;
+    const values: Record<string, string> = {};
+    for (const key of [...(pinned[slug] ?? []), ...keys[slug]]) {
+      const value = current.get(key);
+      if (value !== null) values[key] = value;
     }
-    url.search = params.toString();
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setManual("");
-      setStatus("View link copied.");
-    } catch {
-      setStatus("Select and copy this view link.");
-      setManual(url.href);
-    }
+    void copy(shareUrl(anchor, values), "View link copied.", "Select and copy this view link.");
   }
   function reset() {
     updateView(Object.fromEntries(keys[slug].map(key => [key, null])));
     window.dispatchEvent(new Event(viewReset));
-    setManual("");
-    setStatus("View reset.");
+    clear("View reset.");
   }
 
   return <div className="view-actions">
     <div>
-      <button type="button" aria-label="Copy view link" onClick={() => void copy()}><Link2 size={16} aria-hidden />Copy link</button>
+      <button type="button" aria-label="Copy view link" onClick={copyView}><Link2 size={16} aria-hidden />Copy link</button>
       <button type="button" aria-label="Reset view" onClick={reset} disabled={!hasView}><RotateCcw size={15} aria-hidden />Reset</button>
     </div>
-    {manual && <input aria-label="View link" value={manual} readOnly onFocus={event => event.target.select()} />}
+    {manual && <ManualCopy label="View link" value={manual} />}
     <span role="status">{status}</span>
   </div>;
 }

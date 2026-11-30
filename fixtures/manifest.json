@@ -23,5 +23,12 @@
     "source": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson",
     "license": "Public domain",
     "licenseReference": "https://www.naturalearthdata.com/about/terms-of-use/"
+  },
+  "warming-revised": {
+    "file": "warming-revised.json",
+    "sha256": "ff96a2234e7b587cf31f2d5ff10e6eaf9580d8cb60379492830b070d5336232a",
+    "source": "Test-only synthetic revision of public/research/warming.json. Annual anomalies from 2020 onward are raised by 0.03°C and the input digest is a placeholder.",
+    "license": "CC0-1.0",
+    "preparation": "Used by tests to simulate a refreshed GISTEMP release. Never archive it under public/research/archive."
   }
 }
