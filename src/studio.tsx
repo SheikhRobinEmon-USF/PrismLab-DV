@@ -4,12 +4,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRef, useState, type DragEvent } from "react";
 import { demos, type Demo } from "./assets";
-import type { Card, Project, Result } from "./contracts";
+import type { Card, Project, Result, Threshold } from "./contracts";
 import { types } from "./contracts";
 import { FieldShelf, FilterBar, number, Table, TimeBrush } from "./controls";
 import { sections, type Section } from "./navigation";
 import { createFact, exportProject, exportStory, exportTable } from "./persistence";
 import { datasetRevision, describe } from "./query";
+import { activeThreshold, thresholdPoint } from "./threshold";
+import { ThresholdPanel } from "./threshold-panel";
 import { useWorkspace } from "./workspace";
 
 const Chart = dynamic(() => import("./chart"), { ssr: false, loading: () => <p role="status">Loading chart</p> });
@@ -138,7 +140,7 @@ function Evidence({ result }: { result: Result }) {
   </aside>;
 }
 
-function PointTable({ result }: { result: Result }) {
+function PointTable({ result, threshold }: { result: Result; threshold?: Threshold }) {
   const { choose, selection } = useWorkspace();
   const [page, setPage] = useState(0);
   const pageSize = 20;
@@ -148,11 +150,11 @@ function PointTable({ result }: { result: Result }) {
     {result.truncated && <p className="muted">Showing the first 5,000 ordered groups. Summary totals include all matching groups.</p>}
     {result.points.length ? <>
       <div className="table-scroll" tabIndex={0} aria-label="Chart data table" role="region">
-        <table><thead><tr>{["X", "Group", "Value", "Rows"].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
+        <table><thead><tr>{["X", "Group", "Value", "Rows", ...(threshold ? ["Decision"] : [])].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
           <tbody>{result.points.slice(current * pageSize, (current + 1) * pageSize).map(point => <tr key={JSON.stringify([point.key, point.group])}>
             <th scope="row"><button className="cell-button" aria-pressed={selection?.key === point.key && selection?.group === point.group}
               aria-label={`Inspect ${point.key}${point.group ? ", " + point.group : ""}`} onClick={() => choose(point)}>{point.key}</button></th>
-            <td>{point.group || "—"}</td><td>{number(point.value)}</td><td>{number(point.rows)}</td>
+            <td>{point.group || "—"}</td><td>{number(point.value)}</td><td>{number(point.rows)}</td>{threshold && <td>{thresholdPoint(point, threshold).status}</td>}
           </tr>)}</tbody></table>
       </div>
       {pages > 1 && <div className="button-row table-nav"><button disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button>
@@ -165,6 +167,7 @@ function Analysis({ explore }: { explore: boolean }) {
   const { project, result, drill, baseline, baselineError, captureBaseline, queryBusy, queryError, selection, choose, dark, updateProject, setNotice, setError } = useWorkspace();
   if (!project) return null;
   const { query, dataset, comparison } = project;
+  const threshold = activeThreshold(project);
   async function addCard() {
     const captured = selection ? drill : result;
     if (!project || !captured) return;
@@ -191,11 +194,13 @@ function Analysis({ explore }: { explore: boolean }) {
     {queryBusy && <p role="status">Running query</p>}
     {queryError && <p role="alert" className="alert">{queryError}</p>}
     {result && <>
+      {explore && <ThresholdPanel project={project} result={result}
+        onChange={threshold => updateProject(previous => ({ ...previous, threshold }))} />}
       <div className="metrics" aria-label="Query summary"><Metric title={selection ? "Selected value" : describe(query)} value={number(summary?.value) + (query.unit ? " " + query.unit : "")} />
         <Metric title="Matching rows" value={number(summary?.rows)} /><Metric title="Contributing rows" value={number(summary?.denominator)} /></div>
       <div className="analysis-grid">
         <section className="panel plot-panel"><div className="section-title"><h2>{describe(query)}</h2><button disabled={!!selection && !drill} onClick={() => void addCard()}>Add to storyboard</button></div>
-          <Chart query={query} points={result.points} chosen={selection} onChoose={choose} dark={dark} />
+          <Chart query={query} points={result.points} chosen={selection} onChoose={choose} dark={dark} threshold={threshold} />
           <p className="muted chart-hint">Select a mark or use the Chart data table to inspect its source.</p>
         </section>
         <Evidence result={result} />
@@ -225,7 +230,7 @@ function Analysis({ explore }: { explore: boolean }) {
         </>}
         {!comparison && <p className="muted">Capture this view, then change the filters to compare totals and charts.</p>}
       </section>}
-      <PointTable result={result} />
+      <PointTable result={result} threshold={threshold} />
       <section className="panel"><h2>{selection ? "Selected records" : "Matching records"}</h2>
         {selection && !drill ? <p role="status">Finding source records</p> : <Table label="Matching source records" rows={(selection ? drill : result)?.records ?? []} />}
       </section>
@@ -293,13 +298,13 @@ function Exports() {
     <section className="panel"><h2>Downloads</h2><div className="button-row">
       <button className="primary" onClick={() => void save()}>Save workspace</button>
       <button onClick={() => void exportAction(() => exportProject(snapshot))}>Download project JSON</button>
-      <button disabled={!result} onClick={() => result && exportTable(result)}>Download aggregates CSV</button>
+      <button disabled={!result} onClick={() => result && exportTable(result, activeThreshold(project))}>Download aggregates CSV</button>
       <button disabled={!project.cards.length} onClick={() => void exportAction(async () => {
         const { renderChartSvg } = await import("./chart");
         await exportStory(project, card => renderChartSvg(card.evidence.query, card.points));
       })}>Download story HTML</button>
     </div>
-      {result && <Chart query={project.query} points={result.points} dark={dark} downloadEnabled />}
+      {result && <Chart query={project.query} points={result.points} dark={dark} threshold={activeThreshold(project)} downloadEnabled />}
       <p className="muted">Project JSON includes the source data. Story HTML includes only the captured aggregate rows and annotations.</p>
     </section>
     <section className="panel"><h2>Dataset provenance</h2><Provenance project={project} /></section>

@@ -1,5 +1,13 @@
 # PrismLab project status
 
+## Decision Threshold Analysis
+
+The December 3, 2026 [Weekly Portfolio Feature Research brief](https://chatgpt.com/c/6b121e19-4328-83ea-9c9b-ebd8aa30ec08) assigned this feature to PrismLab. The retrieved summary named the feature and assigned medium priority. The detailed implementation section was truncated, so the initial scope was derived from the confirmed feature title.
+
+In Linked analysis, set an inclusive minimum or maximum for the chart's aggregate groups. The studio reports which groups meet the rule, are outside it, or have no usable value. Filters recalculate the decision. Changing the analysis definition pauses the rule until reviewed. The rule persists in a saved workspace and project JSON, and the aggregates CSV includes the rule, threshold, decision, and signed margin. If the chart result is capped, the summary explicitly counts only the displayed groups.
+
+The Pages production export passed lint, type checking, all 26 SQL and serialization tests, and all 29 Chromium tests. The static release is included at the root for this repository's branch-based deployment. [Linked analysis](https://sheikhrobinemon-usf.github.io/PrismLab-DV/studio/explore/)
+
 ## Research experience redesign
 
 The library and all five case pages share the editorial design, with more visible findings, methodology and lateral navigation. The dashboards provide guided views, shareable filters, reset controls and captioned data tables. The keyboard and viewport checks, preset and table workflow, and filtered-link round trip run in Chromium.

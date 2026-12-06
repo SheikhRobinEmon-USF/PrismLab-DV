@@ -67,7 +67,7 @@ function useWorkspaceState() {
       setSnapshot(previous => ({ file, project: {
         version: 1, dataset, query: restore?.query ?? defaultQuery(dataset),
         cards: restore?.cards ?? (reset ? [] : previous?.project.cards ?? []),
-        comparison: restore?.comparison,
+        comparison: restore?.comparison, threshold: restore?.threshold,
       } }));
       setNotice(dataset.name + " loaded.");
     } catch (reason) {

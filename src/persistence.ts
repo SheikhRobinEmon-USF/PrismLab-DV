@@ -1,6 +1,8 @@
-import { projectSchema, type Project, type Result } from "./contracts";
+import { projectSchema, type Project, type Result, type Threshold } from "./contracts";
 import { digest, maxFileSize } from "./database";
 import { datasetRevision, describe, type Selection } from "./query";
+
+import { thresholdPoint } from "./threshold";
 
 export type Snapshot = { project: Project; file: Blob };
 
@@ -70,9 +72,14 @@ export function csvCell(value: string | number | null) {
   return '"' + neutral.replaceAll('"', '""') + '"';
 }
 
-export function exportTable(result: Result) {
-  const data = [["Key", "Group", "Value", "Rows", "Denominator"],
-    ...result.points.map(p => [p.key, p.group, p.value, p.rows, p.denominator])];
+export function exportTable(result: Result, threshold?: Threshold) {
+  const data = [["Key", "Group", "Value", "Rows", "Denominator", ...(threshold ? ["Rule", "Threshold", "Decision", "Margin"] : [])],
+    ...result.points.map(p => {
+      const decision = threshold && thresholdPoint(p, threshold);
+      return [p.key, p.group, p.value, p.rows, p.denominator,
+        ...(threshold && decision ? [threshold.operator === "at_least" ? "At least" : "At most",
+          threshold.target, decision.status, decision.margin] : [])];
+    })];
   download("prismlab-aggregates.csv", data.map(row => row.map(csvCell).join(",")).join("\r\n"), "text/csv");
 }
 

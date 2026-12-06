@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import * as echarts from "echarts/core";
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
-import { GeoComponent, GridComponent, LegendScrollComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { GeoComponent, GridComponent, MarkLineComponent, LegendScrollComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import { asset } from "./assets";
-import type { Point, Query } from "./contracts";
+import type { Point, Query, Threshold } from "./contracts";
 import { download } from "./persistence";
 import { describe, type Selection } from "./query";
 
-echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, GeoComponent, GridComponent,
+echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, GeoComponent, GridComponent, MarkLineComponent,
   LegendScrollComponent, TooltipComponent, VisualMapComponent, SVGRenderer]);
 const palette = ["#126b62", "#c64730", "#425581", "#9a651e", "#6d4f8a", "#42768f"];
 let registration: Promise<void> | undefined;
@@ -27,7 +27,7 @@ const label = (key: string) => /^\d{4}-\d{2}-\d{2} /.test(key) ? key.slice(0, 10
 const magnitude = (size: number | null) => size === null ? 10 : Math.max(5, Math.min(28, Math.sqrt(Math.abs(size)) * 3));
 type Datum = { value: (number | string | null)[]; prism: Selection };
 
-function options(query: Query, points: Point[], selected?: Selection, dark = false): EChartsOption {
+function options(query: Query, points: Point[], selected?: Selection, dark = false, threshold?: Threshold): EChartsOption {
   const groups = [...new Set(points.map(point => point.group))];
   const keys = [...new Set(points.map(point => point.key))];
   const colors = dark ? ["#79d4c5", "#ff9174", "#b0bdf8", "#ebbd74", "#d7a9f4", "#a0d9f0"] : palette;
@@ -71,7 +71,12 @@ function options(query: Query, points: Point[], selected?: Selection, dark = fal
     xAxis: scatter ? { ...axis, type: "value", name: query.x, scale: true } :
       { ...axis, type: "category", boundaryGap: seriesType === "bar", data: keys, axisLabel: { color: axisColor, formatter: label, hideOverlap: true } },
     yAxis: { ...axis, type: "value", name: query.unit, splitLine: { lineStyle: { color: dark ? "#364743" : "#dde6df" } } },
-    series: groups.map(group => ({
+    series: groups.map((group, index) => ({
+      markLine: index === 0 && threshold ? {
+        silent: true, symbol: "none", label: { show: false },
+        lineStyle: { color: dark ? "#ffbd68" : "#975219", type: "dashed", width: 2 },
+        data: [{ name: "Decision threshold", yAxis: threshold.target }],
+      } : undefined,
       name: group || "(missing)", type: seriesType, showSymbol: true, symbolSize: (value: (number | null)[]) => magnitude(value[2]),
       data: points.filter(p => p.group === group).map(p => datum(p, [scatter ? +p.key : keys.indexOf(p.key), p.value, p.size])),
     })),
@@ -87,8 +92,8 @@ export async function renderChartSvg(query: Query, points: Point[]) {
   } finally { instance.dispose(); }
 }
 
-export default function Chart({ query, points, chosen, onChoose, dark, downloadEnabled = false }: {
-  query: Query; points: Point[]; chosen?: Selection; onChoose?: (selection: Selection) => void; dark: boolean; downloadEnabled?: boolean;
+export default function Chart({ query, points, chosen, onChoose, dark, downloadEnabled = false, threshold }: {
+  query: Query; points: Point[]; chosen?: Selection; onChoose?: (selection: Selection) => void; dark: boolean; downloadEnabled?: boolean; threshold?: Threshold;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.EChartsType | null>(null);
@@ -107,11 +112,11 @@ export default function Chart({ query, points, chosen, onChoose, dark, downloadE
     const instance = chart.current;
     const update = async () => {
       if (query.chart === "map") await loadMap();
-      if (valid) { instance?.setOption(options(query, points, chosen, dark), true); setReady(true); setError(""); }
+      if (valid) { instance?.setOption(options(query, points, chosen, dark, threshold), true); setReady(true); setError(""); }
     };
     void update().catch(reason => { if (valid) { setError(String(reason)); setReady(false); } });
     return () => { valid = false; };
-  }, [query, points, chosen, dark]);
+  }, [query, points, chosen, dark, threshold]);
   useEffect(() => {
     const instance = chart.current;
     const click = (event: { data?: unknown }) => {

@@ -33,9 +33,13 @@ export const cardSchema = z.object({
   id: z.string(), title: z.string(), claim: z.string(), caveat: z.string(), alternative: z.string(),
   datasetName: z.string(), evidence: factSchema, points: z.array(pointSchema).max(5000),
 });
+export const thresholdSchema = z.object({
+  operator: z.enum(["at_least", "at_most"]), target: z.number(), scope: z.string(),
+});
+export type Threshold = z.infer<typeof thresholdSchema>;
 export const projectSchema = z.object({
   version: z.literal(1), dataset: datasetSchema, query: querySchema, cards: z.array(cardSchema),
-  comparison: querySchema.optional(),
+  comparison: querySchema.optional(), threshold: thresholdSchema.optional(),
 });
 export type Dataset = z.infer<typeof datasetSchema>;
 export type Query = z.infer<typeof querySchema>;

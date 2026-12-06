@@ -159,3 +159,7 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
   .metrics { grid-template-columns:1fr; }
 }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+.threshold-panel .filter-form { margin-bottom: 12px; }
+.threshold-summary { border-left: 3px solid var(--accent); padding: 4px 12px; }
+.threshold-summary p { margin: 4px 0; }

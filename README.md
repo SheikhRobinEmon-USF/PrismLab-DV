@@ -24,7 +24,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. [The dataset studio](docs/studio.md) is available at `/studio/`.
+Open http://localhost:3000. [The dataset studio](docs/studio.md) is available at `/studio/`. In **Linked analysis**, Decision Threshold evaluates each displayed aggregate against an inclusive minimum or maximum and adds the result to the chart data table and aggregates CSV.
 
 ```sh
 npm run lint
