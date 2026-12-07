@@ -64,6 +64,11 @@
 .case-controls,.case-time { display: flex; flex-wrap: wrap; gap: .6rem .85rem; align-items: end; }
 .case-controls { margin-bottom: 13px; }
 .case-controls > .case-export { margin-left: auto; }
+.case-threshold-controls { margin-top: .85rem; }
+.case-threshold-controls input { width: 8rem; }
+.case-exception-filter { width: fit-content; }
+.case-exception-table { margin-top: .65rem; max-height: 25rem; overflow: auto; }
+.case-breach-key span { color: #694c9e; }
 .case-time { flex-wrap: nowrap; }
 .case-picker { font-size: .83rem; font-weight: 730; color: var(--muted); gap: .23rem; min-width: 0; max-width: min(100%,340px); }
 .case-select { display: grid; position: relative; }

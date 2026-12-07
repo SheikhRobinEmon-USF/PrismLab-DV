@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -40,6 +41,46 @@ test("temperature controls link the annual trend, heatmap and monthly view", asy
   await page.getByRole("button", { name: "Since 1970" }).click();
   await expect(page.getByRole("combobox", { name: "Year", exact: true }).locator("option")).toHaveCount(56);
   expect(errors).toEqual([]);
+});
+
+test("warming classifies every annual threshold breach with its NASA reference", async ({ page }) => {
+  const { rows } = JSON.parse(readFileSync("public/research/warming.json", "utf8")) as { rows: [number, number][] };
+  expect(rows).toHaveLength(146);
+  await page.goto("cases/warming/");
+  const analysis = page.getByRole("region", { name: "Decision threshold analysis" });
+  const table = analysis.getByRole("table");
+  const years = table.locator("tbody th");
+  const direction = analysis.getByLabel("Flag values");
+  const decade = analysis.getByLabel("Exception decade");
+  const threshold = analysis.getByRole("spinbutton", { name: "Threshold (°C)" });
+  const apply = async (value: number) => {
+    await threshold.fill(String(value));
+    await analysis.getByRole("button", { name: "Apply threshold" }).click();
+  };
+  await expect(years).toHaveText(rows.filter(([, value]) => value > 1).map(([year]) => String(year)));
+  await apply(1.19);
+  await expect(years).toHaveText(rows.filter(([, value]) => value > 1.19).map(([year]) => String(year)));
+  await expect(table.getByRole("link", { name: "NASA GISTEMP CSV, 2024 row, J-D column" }))
+    .toHaveAttribute("href", /GLB\.Ts\+dSST\.csv$/);
+  await table.getByRole("button", { name: "Inspect 2024" }).click();
+  await expect(page.getByRole("heading", { name: "The months of 2024" })).toBeVisible();
+
+  await direction.selectOption("below");
+  await expect(years).toHaveText(rows.filter(([, value]) => value < 1.19).map(([year]) => String(year)));
+  await apply(2);
+  await expect(years).toHaveText(rows.map(([year]) => String(year)));
+  await expect(analysis.getByRole("status")).toContainText("146 of 146 breaches");
+  await page.getByRole("button", { name: "Since 1970" }).click();
+  await decade.selectOption("1990");
+  await expect(years).toHaveText(rows.filter(([year]) => year >= 1990 && year < 2000).map(([year]) => String(year)));
+  await expect(analysis.getByRole("status")).toContainText("10 of 56 breaches");
+  await page.reload();
+  await expect(threshold).toHaveValue("2");
+  await expect(direction).toHaveValue("below");
+  await expect(decade).toHaveValue("1990");
+  await apply(-2);
+  await expect(years).toHaveCount(0);
+  await expect(analysis.getByText("No threshold breaches match this view.")).toBeVisible();
 });
 
 test("digital divide compares a selected economy against the World aggregate", async ({ page }) => {

@@ -15,6 +15,8 @@ PrismLab is a collection of five interactive studies built around questions the 
 
 [UI and UX research](docs/ui-ux-research.md) · [Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md)
 
+In **A hotter planet**, Decision threshold analysis flags every annual NASA GISTEMP anomaly above or below a chosen value. The chart highlights breaches with diamonds, and the exception table can be filtered by decade. Each row identifies the corresponding source year and annual column.
+
 ## Run locally
 
 Requires Node.js 22+ and curl. The site uses Next.js App Router, React, TypeScript, ECharts and locally served assets.

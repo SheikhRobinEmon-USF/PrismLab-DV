@@ -8,7 +8,7 @@ const changed = "prismlab-view-change";
 export const viewReset = "prismlab-view-reset";
 const keys: Record<CaseSlug, readonly string[]> = {
   "grid-atlas": ["year", "area", "unit", "region", "ranking", "view", "series", "fuel"],
-  "warming": ["year", "range", "month"],
+  "warming": ["year", "range", "month", "threshold", "breach", "exception-decade"],
   "digital-divide": ["year", "economy", "region", "ranking"],
   "transit-recovery": ["month", "mode", "measure"],
   "seismic-atlas": ["year", "magnitude", "event"],

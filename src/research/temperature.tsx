@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useViewChoice } from "./view-state";
 import type { EChartsOption } from "echarts";
+import { asset } from "../assets";
 import { Chart, category, chartColors, defaultGrid, ink, line, scale, tip, yearMarker } from "./charts";
 import { Export, Metrics, Panel, TimeControl, Toggle, mean, signed } from "./parts";
 
@@ -11,12 +12,23 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const chartFormat = (value: number) => signed(value, 2) + "°C";
 const cold = "#326895";
 const hot = "#a64636";
+const breachColor = "#694c9e";
+const nasaCsv = "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv";
 const monthlyColor = (value: number) => value < 0 ? cold : hot;
 
 export default function Temperature({ data }: { data: TemperatureData }) {
   const rows = data.rows;
   const [range, setRange] = useViewChoice<string>("range", "All years", ["All years", "Since 1970"]);
   const rangeRows = range === "All years" ? rows : rows.filter(row => row[0] >= 1970);
+  const [threshold, setThreshold] = useViewChoice<string>("threshold", "1", value => value.trim() !== "" && Number.isFinite(Number(value)));
+  const [direction, setDirection] = useViewChoice<string>("breach", "above", ["above", "below"]);
+  const [decade, setDecade] = useViewChoice<string>("exception-decade", "all", value => rows.some(row => String(Math.floor(row[0] / 10) * 10) === value));
+  const target = Number(threshold);
+  const crosses = (value: number) => direction === "above" ? value > target : value < target;
+  const breaches = rangeRows.filter(row => crosses(row[1]));
+  const exceptions = decade === "all" ? breaches : breaches.filter(row => Math.floor(row[0] / 10) * 10 === Number(decade));
+  const availableDecades = [...new Set(rangeRows.map(row => String(Math.floor(row[0] / 10) * 10)))];
+  if (decade !== "all" && !availableDecades.includes(decade)) availableDecades.unshift(decade);
   const [year, setYear] = useViewChoice<string>("year", String(rows.at(-1)![0]), value => rangeRows.some(row => String(row[0]) === value));
   const [month, setMonth] = useViewChoice<string>("month", "Jan", months);
   const focus = rows.findIndex(row => String(row[0]) === year);
@@ -35,8 +47,13 @@ export default function Temperature({ data }: { data: TemperatureData }) {
     xAxis: category(rangeRows.map(row => String(row[0])), range === "All years" ? 19 : 9),
     yAxis: scale(value => value + "°", -.6, 1.4),
     series: [
-      { ...line("Annual anomaly", rangeRows.map(row => row[1]), hot), markLine: yearMarker(year) },
+      { ...line("Annual anomaly", rangeRows.map(row => row[1]), hot), markLine: {
+        ...yearMarker(year), data: [{ xAxis: year }, { yAxis: target, lineStyle: { color: breachColor, width: 2 } }],
+      } },
       line("Trailing 10-year mean", decades.slice(rows.length - rangeRows.length), chartColors[0]),
+      { type: "scatter", name: "Threshold breach", symbol: "diamond", symbolSize: 9, z: 5,
+        itemStyle: { color: breachColor, borderColor: "#fff", borderWidth: 1 },
+        data: rangeRows.map(row => crosses(row[1]) ? row[1] : null) },
     ],
   };
   const calendar: EChartsOption = {
@@ -76,9 +93,47 @@ export default function Temperature({ data }: { data: TemperatureData }) {
         controls={<Toggle options={["All years", "Since 1970"]} label="Temperature date range" value={range} choose={value => {
           setRange(value); if (value !== "All years" && +year < 1970) setYear("1970");
         }} />}>
-        <Chart option={trend} label="Annual global temperature anomalies and a trailing ten-year mean" chooseX={index => {
+        <Chart option={trend} label="Annual global temperature anomalies, trailing ten-year mean, and threshold breaches marked with diamonds" chooseX={index => {
           if (rangeRows[index]) setYear(String(rangeRows[index][0]));
         }} />
+        <p className="case-chart-values"><strong className="case-breach-key"><span aria-hidden>◆</span> Threshold breach</strong> · Annual anomaly {direction} {target}°C</p>
+      </Panel>
+      <Panel wide title="Decision threshold analysis" detail="Flag annual anomalies relative to 1951–1980. Values equal to the threshold never count as breaches.">
+        <form key={threshold} className="case-controls case-threshold-controls" onSubmit={event => {
+          event.preventDefault();
+          const value = new FormData(event.currentTarget).get("threshold");
+          if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) setThreshold(String(Number(value)));
+        }}>
+          <label className="case-picker">Flag values
+            <select value={direction} onChange={event => setDirection(event.target.value)}>
+              <option value="above">Above threshold</option><option value="below">Below threshold</option>
+            </select>
+          </label>
+          <label className="case-picker">Threshold (°C)
+            <input type="number" name="threshold" step="any" required defaultValue={threshold} />
+          </label>
+          <button type="submit">Apply threshold</button>
+        </form>
+        <label className="case-picker case-exception-filter">Exception decade
+          <select value={decade} onChange={event => setDecade(event.target.value)}>
+            <option value="all">All decades</option>
+            {availableDecades.map(value => <option key={value} value={value}>{value}s</option>)}
+          </select>
+        </label>
+        <p role="status">{exceptions.length} of {breaches.length} breaches shown across {rangeRows.length} annual observations in the selected date range.</p>
+        <div className="evidence-scroll case-exception-table" role="region" tabIndex={0} aria-label="Threshold exceptions">
+          <table>
+            <caption>Annual anomalies {direction} {target}°C</caption>
+            <thead><tr><th scope="col">Year</th><th scope="col">Anomaly</th><th scope="col">Source record</th></tr></thead>
+            <tbody>{exceptions.map(([exceptionYear, value]) => <tr key={exceptionYear}>
+              <th scope="row"><button type="button" aria-label={`Inspect ${exceptionYear}`} onClick={() => setYear(String(exceptionYear))}>{exceptionYear}</button></th>
+              <td>{chartFormat(value)}</td>
+              <td><a href={nasaCsv} aria-label={`NASA GISTEMP CSV, ${exceptionYear} row, J-D column`}>NASA GISTEMP · {exceptionYear}, J-D</a></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        {!exceptions.length && <p>No threshold breaches match this view.</p>}
+        <p><a href={asset("research/warming.json")}>PrismLab data snapshot</a> · The source CSV uses the J-D column for annual values.</p>
       </Panel>
       <Panel title="Heat across the calendar" detail="Select a cell to inspect that month and year"
         evidence={{ caption: "NASA GISTEMP monthly anomalies (°C)", columns: ["Year", ...months], rows: recent.map(row => [row[0], ...row.slice(2)]) }}>

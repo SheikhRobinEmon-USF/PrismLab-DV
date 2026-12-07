@@ -2,11 +2,13 @@
 
 ## Decision Threshold Analysis
 
-The December 3, 2026 [Weekly Portfolio Feature Research brief](https://chatgpt.com/c/6b121e19-4328-83ea-9c9b-ebd8aa30ec08) assigned this feature to PrismLab. The retrieved summary named the feature and assigned medium priority. The detailed implementation section was truncated, so the initial scope was derived from the confirmed feature title.
+The December 3, 2026 [Weekly Portfolio Feature Research brief](https://chatgpt.com/c/6b121e19-4328-83ea-9c9b-ebd8aa30ec08) calls for configurable thresholds, visual breach highlighting, and a filterable exception table with source references in an existing case.
+
+**A hotter planet** evaluates every annual observation in the selected date range. Values strictly above or below the configured threshold are marked with diamonds and appear in the exception table. The table supports a decade filter, shows the filtered and full breach counts, and identifies the NASA GISTEMP CSV row and J-D column for each observation. Threshold settings and the decade filter travel with the case view link. The published snapshot covers 146 annual observations from 1880 through 2025. [Climate case](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/warming/)
 
 In Linked analysis, set an inclusive minimum or maximum for the chart's aggregate groups. The studio reports which groups meet the rule, are outside it, or have no usable value. Filters recalculate the decision. Changing the analysis definition pauses the rule until reviewed. The rule persists in a saved workspace and project JSON, and the aggregates CSV includes the rule, threshold, decision, and signed margin. If the chart result is capped, the summary explicitly counts only the displayed groups.
 
-The Pages production export passed lint, type checking, all 26 SQL and serialization tests, and all 29 Chromium tests. The static release is included at the root for this repository's branch-based deployment. [Linked analysis](https://sheikhrobinemon-usf.github.io/PrismLab-DV/studio/explore/)
+The climate-case acceptance check compares the table against all 146 source observations and covers both rule directions, values equal to the threshold, date and decade filters, source references, and reload. The Pages production build, lint, type checking, 26 SQL and serialization tests, and 13 research Chromium tests passed locally. The static release is included at the root for the branch-based GitHub Pages deployment.
 
 ## Research experience redesign
 
