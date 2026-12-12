@@ -163,3 +163,17 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
 .threshold-panel .filter-form { margin-bottom: 12px; }
 .threshold-summary { border-left: 3px solid var(--accent); padding: 4px 12px; }
 .threshold-summary p { margin: 4px 0; }
+
+.reliability-report { padding: .75rem 1rem; margin-block: .7rem 1rem; border: 1px solid var(--border, var(--line)); border-radius: 10px; scroll-margin-top: 72px; }
+.reliability-report summary { cursor: pointer; }
+.reliability-report summary strong { margin-inline-end: .55rem; }
+.reliability-report dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; margin-block: .95rem; }
+.reliability-report dt { font-weight: 700; }
+.reliability-report dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.reliability-state { display: inline-block; padding: .12rem .42rem; border-radius: .35rem; font-size: .78rem; font-weight: 700; }
+.reliability-state[data-state="review"] { color: #793011; background: #ffe4d3; }
+.reliability-state[data-state="passed"] { color: #155443; background: #d8eee3; }
+.reliability-state[data-state="pending"], .reliability-state[data-state="unchecked"] { color: #344653; background: #e5ebee; }
+.reliability-badge { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .28rem; font-size: .76rem; margin-block: .28rem; }
+.reliability-rules { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: end; margin-top: .75rem; }
+.reliability-rules input { width: 8rem; }

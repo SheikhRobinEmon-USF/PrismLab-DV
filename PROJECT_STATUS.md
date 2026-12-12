@@ -1,5 +1,13 @@
 # PrismLab project status
 
+## Data Reliability Warnings
+
+The December 10, 2026 Weekly Portfolio Feature Research plan calls for four browser-side checks. All five published cases and Studio charts surface a linked status. The report shows schema mismatches, exact duplicate keys, missing fields by count, and the age of the latest observation or documented source release. The default limits are 10% missing per checked field and 730 days of age. Both limits are configurable. Checks apply to the dataset, including records outside a chart filter.
+
+Case keys follow the source grain (for example, a year for GISTEMP and an event ID for USGS). Invalid schemas and duplicate identifiers in published case data suspend chart rendering. In Studio, validation uses the full local file and declared column types. Rules, key selection and date selection are saved with the workspace. Checks with unavailable inputs are marked as such.
+
+The production export passed lint, type checking, all 26 SQL and serialization tests, and all 36 Chromium tests. The Chromium acceptance fixtures exercise clean, stale, incomplete, duplicate-key and malformed snapshots, plus a local import that triggers all four checks at once. [Weekly Portfolio Feature Research](https://chatgpt.com/c/6b121e19-4328-83ea-9c9b-ebd8aa30ec08)
+
 ## Decision Threshold Analysis
 
 The December 3, 2026 [Weekly Portfolio Feature Research brief](https://chatgpt.com/c/6b121e19-4328-83ea-9c9b-ebd8aa30ec08) calls for configurable thresholds, visual breach highlighting, and a filterable exception table with source references in an existing case.

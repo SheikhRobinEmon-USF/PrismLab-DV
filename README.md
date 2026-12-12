@@ -17,6 +17,8 @@ PrismLab is a collection of five interactive studies built around questions the 
 
 In **A hotter planet**, Decision threshold analysis flags every annual NASA GISTEMP anomaly above or below a chosen value. The chart highlights breaches with diamonds, and the exception table can be filtered by decade. Each row identifies the corresponding source year and annual column.
 
+Each published dashboard and Studio chart links to its **Data reliability** report. The report checks source freshness, missing-value coverage, duplicate keys, and schema consistency in the browser. Change the age and missing-value limits in the report. In Studio, choose the identifier and date columns that describe your dataset before saving the workspace.
+
 ## Run locally
 
 Requires Node.js 22+ and curl. The site uses Next.js App Router, React, TypeScript, ECharts and locally served assets.

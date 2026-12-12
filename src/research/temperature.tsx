@@ -18,8 +18,10 @@ const monthlyColor = (value: number) => value < 0 ? cold : hot;
 
 export default function Temperature({ data }: { data: TemperatureData }) {
   const rows = data.rows;
-  const [range, setRange] = useViewChoice<string>("range", "All years", ["All years", "Since 1970"]);
-  const rangeRows = range === "All years" ? rows : rows.filter(row => row[0] >= 1970);
+  const modernRows = rows.filter(row => row[0] >= 1970);
+  const ranges = modernRows.length ? ["All years", "Since 1970"] : ["All years"];
+  const [range, setRange] = useViewChoice<string>("range", "All years", ranges);
+  const rangeRows = range === "All years" ? rows : modernRows;
   const [threshold, setThreshold] = useViewChoice<string>("threshold", "1", value => value.trim() !== "" && Number.isFinite(Number(value)));
   const [direction, setDirection] = useViewChoice<string>("breach", "above", ["above", "below"]);
   const [decade, setDecade] = useViewChoice<string>("exception-decade", "all", value => rows.some(row => String(Math.floor(row[0] / 10) * 10) === value));
@@ -90,8 +92,8 @@ export default function Temperature({ data }: { data: TemperatureData }) {
       <Panel wide title="A warming trend through time" detail="Annual anomalies in orange · trailing 10-year mean in blue"
         evidence={{ caption: "NASA GISTEMP annual anomalies", columns: ["Year", "Annual anomaly (°C)", "Trailing 10-year mean (°C)"],
           rows: rangeRows.map((row, index) => [row[0], row[1], decades[rows.length - rangeRows.length + index]?.toFixed(3)]) }}
-        controls={<Toggle options={["All years", "Since 1970"]} label="Temperature date range" value={range} choose={value => {
-          setRange(value); if (value !== "All years" && +year < 1970) setYear("1970");
+        controls={ranges.length > 1 && <Toggle options={ranges} label="Temperature date range" value={range} choose={value => {
+          setRange(value); if (value !== "All years" && +year < 1970) setYear(String(modernRows[0][0]));
         }} />}>
         <Chart option={trend} label="Annual global temperature anomalies, trailing ten-year mean, and threshold breaches marked with diamonds" chooseX={index => {
           if (rangeRows[index]) setYear(String(rangeRows[index][0]));

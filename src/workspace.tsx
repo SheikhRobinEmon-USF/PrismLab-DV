@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { asset, demos, type Demo } from "./assets";
 import type { Card, Dataset, Profile, Project, Query, Result, Row } from "./contracts";
+import type { QualityInput } from "./reliability";
 import { Database } from "./database";
 import { clearWorkspace, createFact, importProject, readWorkspace, saveWorkspace, type Snapshot } from "./persistence";
 import { datasetRevision, defaultQuery, type Selection } from "./query";
@@ -11,6 +12,8 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 
 function useWorkspaceState() {
   const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [qualityMeta, setQualityMeta] = useState<{ dataset: Dataset; key: string; date: string;
+    report?: Pick<QualityInput, "duplicateKeys" | "missingKeys" | "latest"> }>();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [preview, setPreview] = useState<Row[]>([]);
   const [result, setResult] = useState<Result>();
@@ -67,7 +70,7 @@ function useWorkspaceState() {
       setSnapshot(previous => ({ file, project: {
         version: 1, dataset, query: restore?.query ?? defaultQuery(dataset),
         cards: restore?.cards ?? (reset ? [] : previous?.project.cards ?? []),
-        comparison: restore?.comparison, threshold: restore?.threshold,
+        comparison: restore?.comparison, threshold: restore?.threshold, quality: restore?.quality,
       } }));
       setNotice(dataset.name + " loaded.");
     } catch (reason) {
@@ -136,6 +139,33 @@ function useWorkspaceState() {
   const dataset = project?.dataset;
   const query = project?.query;
   const comparison = project?.comparison;
+  const declaredKey = project?.quality?.key ?? dataset?.columns.find(column => /^(id|identifier)$/i.test(column.name))?.name;
+  const declaredDate = project?.quality?.date ?? dataset?.columns.find(column => column.type === "date")?.name;
+  const key = dataset?.columns.some(column => column.name === declaredKey) ? declaredKey! : "";
+  const date = dataset?.columns.some(column => column.name === declaredDate && column.type === "date") ? declaredDate! : "";
+  useEffect(() => {
+    const db = database.current;
+    if (!db || !dataset) return;
+    let valid = true;
+    const identity = { dataset, key, date };
+    void db.qualityMetadata(key, date).then(report => {
+      if (valid) setQualityMeta({ ...identity, report });
+    }).catch(() => {
+      if (valid) setQualityMeta(identity);
+    });
+    return () => { valid = false; };
+  }, [dataset, key, date]);
+  const checked = qualityMeta?.dataset === dataset && qualityMeta?.key === key && qualityMeta?.date === date;
+  const profilesMatch = dataset && dataset.columns.length === profiles.length &&
+    dataset.columns.every((column, index) => column.name === profiles[index].name && column.type === profiles[index].type);
+  const qualityInput: QualityInput | undefined = checked && profilesMatch ? {
+    ...(qualityMeta.report ?? { duplicateKeys: null, missingKeys: 0, latest: null }),
+    dateLabel: date ? "Latest " + date : "a date field",
+    coverage: profiles.map(column => ({ field: column.name, missing: column.nulls, total: dataset.rowCount })),
+    schemaIssues: profiles.filter(column => column.invalid > 0).map(column =>
+      `${column.name}: ${column.invalid} ${column.invalid === 1 ? "value does" : "values do"} not match the ${column.type} type`),
+  } : undefined;
+
   useEffect(() => {
     const db = database.current;
     if (!db || !dataset) return;
@@ -228,7 +258,7 @@ function useWorkspaceState() {
     catch (reason) { setError(message(reason)); }
   }
 
-  return { snapshot, project, profiles, preview, result, drill, baseline, baselineError, captureBaseline, selection, busy, queryBusy,
+  return { snapshot, project, profiles, preview, qualityInput, qualityKey: key, qualityDate: date, result, drill, baseline, baselineError, captureBaseline, selection, busy, queryBusy,
     error, queryError, notice, dark, setDark: (value: boolean) => {
       setDark(value); localStorage.setItem("prismlab-theme", value ? "dark" : "light");
     }, setError, setNotice, openDemo, openFile, cancel,

@@ -6,6 +6,7 @@ import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts"
 import { GeoComponent, GridComponent, MarkLineComponent, LegendScrollComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
+import { ReliabilityBadge } from "./reliability-ui";
 import { asset } from "./assets";
 import type { Point, Query, Threshold } from "./contracts";
 import { download } from "./persistence";
@@ -92,8 +93,8 @@ export async function renderChartSvg(query: Query, points: Point[]) {
   } finally { instance.dispose(); }
 }
 
-export default function Chart({ query, points, chosen, onChoose, dark, downloadEnabled = false, threshold }: {
-  query: Query; points: Point[]; chosen?: Selection; onChoose?: (selection: Selection) => void; dark: boolean; downloadEnabled?: boolean; threshold?: Threshold;
+export default function Chart({ query, points, chosen, onChoose, dark, downloadEnabled = false, threshold, staleSource }: {
+  query: Query; points: Point[]; chosen?: Selection; onChoose?: (selection: Selection) => void; dark: boolean; downloadEnabled?: boolean; threshold?: Threshold; staleSource?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.EChartsType | null>(null);
@@ -152,6 +153,7 @@ export default function Chart({ query, points, chosen, onChoose, dark, downloadE
     image.src = url;
   }
   return <figure className="chart">
+    <ReliabilityBadge unavailable={staleSource} />
     <div role="img" aria-label={describe(query) + " chart with " + points.length + " plotted groups."}>
       <div ref={host} aria-hidden="true" className="chart-canvas" />
     </div>

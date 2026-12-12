@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import { asset } from "../assets";
+import { ReliabilityScope } from "../reliability-ui";
+import { inspectCase, unsafeCaseData } from "./data-quality";
 import { caseHref, cases, type NewCase } from "./cases";
 import { notes } from "./notes";
 import { CollectionFooter, PublicationHeader, StudyNav, StudyTrail } from "./publication";
@@ -41,6 +43,7 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
     }).then(setData).catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
   }, [item.slug, attempt]);
+  const quality = useMemo(() => data === undefined ? undefined : inspectCase(item.slug, data), [data, item.slug]);
   const narrative = notes[item.slug];
   const next = cases[(cases.findIndex(candidate => candidate.slug === item.slug) + 1) % cases.length];
 
@@ -67,10 +70,13 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
       ]} />
       <section id="case-charts" tabIndex={-1} className="case-data" aria-labelledby="case-charts-title">
         <div className="research-section-head"><h2 id="case-charts-title">Explore the data</h2><ViewActions slug={item.slug} anchor="case-charts" /></div>
-        {data ? <CaseCharts key={item.slug} slug={item.slug} data={data} /> :
+        <ReliabilityScope input={quality} unavailable={error}>
+          {quality ? (unsafeCaseData(quality) ? <p role="alert" className="case-panel">Resolve the schema or duplicate-key warnings before viewing the charts.</p> :
+            <CaseCharts key={item.slug} slug={item.slug} data={data} />) :
           error ? <div role="alert" className="case-panel"><p>This dataset could not load.</p>
             <button type="button" onClick={() => { setError(false); tryAgain(value => value + 1); }}>Retry data load</button></div> :
             <p role="status" className="case-panel">Loading {item.source} observations…</p>}
+        </ReliabilityScope>
       </section>
       <section id="case-findings" className="case-findings" aria-labelledby="case-findings-title">
         <div className="research-section-head"><h2 id="case-findings-title">What the data shows</h2></div>

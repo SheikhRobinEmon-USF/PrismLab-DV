@@ -11,6 +11,8 @@ import { sections, type Section } from "./navigation";
 import { createFact, exportProject, exportStory, exportTable } from "./persistence";
 import { datasetRevision, describe } from "./query";
 import { activeThreshold, thresholdPoint } from "./threshold";
+import { ReliabilityBadge, ReliabilityScope } from "./reliability-ui";
+import { defaultQualityRules } from "./reliability";
 import { ThresholdPanel } from "./threshold-panel";
 import { useWorkspace } from "./workspace";
 
@@ -196,6 +198,7 @@ function Analysis({ explore }: { explore: boolean }) {
     {result && <>
       {explore && <ThresholdPanel project={project} result={result}
         onChange={threshold => updateProject(previous => ({ ...previous, threshold }))} />}
+      <ReliabilityBadge />
       <div className="metrics" aria-label="Query summary"><Metric title={selection ? "Selected value" : describe(query)} value={number(summary?.value) + (query.unit ? " " + query.unit : "")} />
         <Metric title="Matching rows" value={number(summary?.rows)} /><Metric title="Contributing rows" value={number(summary?.denominator)} /></div>
       <div className="analysis-grid">
@@ -275,7 +278,8 @@ function Storyboard() {
         <label>Card title<input value={card.title} onChange={event => edit(card.id, { title: event.target.value })} /></label>
         <label>Claim<textarea value={card.claim} onChange={event => edit(card.id, { claim: event.target.value })} /></label>
       </>}
-      <Chart query={card.evidence.query} points={card.points} dark={dark} />
+      <Chart query={card.evidence.query} points={card.points} dark={dark}
+        staleSource={card.evidence.datasetRevision ? card.evidence.datasetRevision !== datasetRevision(dataset) : card.evidence.datasetDigest !== dataset.digest} />
       <div className="fact"><strong>{card.evidence.method} · {number(card.evidence.value)} {card.evidence.query.unit}</strong>
         <p>{card.datasetName} · {number(card.evidence.rows)} matching rows. {card.evidence.limitations}</p>
         <details><summary>Captured query and provenance</summary><pre>{JSON.stringify(card.evidence, null, 2)}</pre></details>
@@ -318,7 +322,7 @@ function Provenance({ project }: { project: Project }) {
 }
 
 export default function Studio({ section, example }: { section: Section | "home" | "example"; example?: Demo }) {
-  const { project, busy, error, notice, cancel, dark, setDark, save, openDemo } = useWorkspace();
+  const { project, busy, error, notice, cancel, dark, setDark, save, openDemo, updateProject, qualityInput, qualityKey, qualityDate } = useWorkspace();
   const gallery = section === "home" || section === "example";
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
@@ -341,9 +345,23 @@ export default function Studio({ section, example }: { section: Section | "home"
         {notice && <p role="status" className="notice">{notice}</p>}
         {gallery ? <Home example={example} /> : <>
           <div className="page-header"><h1>{sections[section]}</h1>{project && <p>{project.dataset.name}</p>}</div>
-          {section === "datasets" ? <DatasetView /> : !project ? <div className="panel"><h2>Open a dataset to continue</h2>
-            <p>Load an example or bring your own local file.</p><Link className="button primary" href="/studio/">Open gallery</Link></div> :
-            section === "story" ? <Storyboard /> : section === "export" ? <Exports /> : <Analysis explore={section === "explore"} />}
+          {project ? <ReliabilityScope input={qualityInput} settings={project.quality ?? defaultQualityRules}
+            onConfigure={rules => updateProject(previous => ({ ...previous, quality: { ...previous.quality, ...rules } }))}
+            fields={<div className="reliability-rules">
+              <label>Unique key<select value={qualityKey} onChange={event => {
+                const key = event.target.value;
+                updateProject(previous => ({ ...previous, quality: { ...(previous.quality ?? defaultQualityRules), key } }));
+              }}><option value="">No key selected</option>{project.dataset.columns.map(column => <option key={column.name}>{column.name}</option>)}</select></label>
+              <label>Freshness date<select value={qualityDate} onChange={event => {
+                const date = event.target.value;
+                updateProject(previous => ({ ...previous, quality: { ...(previous.quality ?? defaultQualityRules), date } }));
+              }}><option value="">No date selected</option>{project.dataset.columns.filter(column => column.type === "date")
+                .map(column => <option key={column.name}>{column.name}</option>)}</select></label>
+            </div>}>
+            {section === "datasets" ? <DatasetView /> : section === "story" ? <Storyboard /> :
+              section === "export" ? <Exports /> : <Analysis explore={section === "explore"} />}
+          </ReliabilityScope> : section === "datasets" ? <DatasetView /> : <div className="panel"><h2>Open a dataset to continue</h2>
+            <p>Load an example or bring your own local file.</p><Link className="button primary" href="/studio/">Open gallery</Link></div>}
           {!project && section === "datasets" && <div className="panel"><h2>Try an example</h2><div className="button-row">
             <button disabled={!!busy} onClick={() => void openDemo("retail")}>Load retail demo</button>
             <button disabled={!!busy} onClick={() => void openDemo("earthquakes")}>Load earthquake demo</button>

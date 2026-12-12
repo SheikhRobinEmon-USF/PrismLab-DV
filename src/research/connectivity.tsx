@@ -27,7 +27,7 @@ export default function Connectivity({ data }: { data: ConnectivityData }) {
     if (region && place.region !== region) return [];
     const now = place.values[year];
     const before = place.values[+year - 5];
-    if (now === undefined || (!levels && before === undefined)) return [];
+    if (now == null || (!levels && before == null)) return [];
     return [{ ...place, value: levels ? now : now - before! }];
   }).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
   const ranked = comparable.slice(0, 8);

@@ -29,7 +29,7 @@ export default function Transit({ data }: { data: TransitData }) {
     }) }));
   }, [data]);
   const months = observed.map(entry => entry.month);
-  const [month, setMonth] = useViewChoice<string>("month", "2024-12", months);
+  const [month, setMonth] = useViewChoice<string>("month", months.at(-1)!, months);
   const [mode, setMode] = useViewChoice<string>("mode", "subway", value => data.modes.some(([id]) => id === value));
   const [metric, setMetric] = useViewChoice<string>("measure", "Recovery", ["Recovery", "Daily volume"]);
   const modeIndex = data.modes.findIndex(entry => entry[0] === mode);

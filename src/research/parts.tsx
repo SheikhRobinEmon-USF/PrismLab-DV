@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ChevronDown, Pause, Play } from "lucide-react";
+import { ReliabilityBadge } from "../reliability-ui";
 import { EvidenceTable, type Evidence } from "./evidence-table";
 import { viewReset } from "./view-state";
 
@@ -48,9 +49,9 @@ export function TimeControl({ label, values, value, set }: { label: string; valu
 }
 
 export function Metrics({ items }: { items: { label: string; value: string; note: string }[] }) {
-  return <div className="case-metrics" aria-label="Case metrics">
+  return <><ReliabilityBadge /><div className="case-metrics" aria-label="Case metrics">
     {items.map(({ label, value, note }) => <article key={label}><h3>{label}</h3><strong key={value} data-wide={value.length >= 9}>{value}</strong><p>{note}</p></article>)}
-  </div>;
+  </div></>;
 }
 
 export function Panel({ title, detail, controls, wide, evidence, children }: {
@@ -58,6 +59,7 @@ export function Panel({ title, detail, controls, wide, evidence, children }: {
 }) {
   return <section className={"case-panel" + (wide ? " wide" : "")} aria-label={title}>
     <div className="case-panel-head"><div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>{controls}</div>
+    <ReliabilityBadge />
     {children}
     {evidence && <EvidenceTable evidence={evidence} />}
   </section>;

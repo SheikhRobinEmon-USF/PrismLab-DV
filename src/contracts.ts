@@ -37,9 +37,14 @@ export const thresholdSchema = z.object({
   operator: z.enum(["at_least", "at_most"]), target: z.number(), scope: z.string(),
 });
 export type Threshold = z.infer<typeof thresholdSchema>;
+const qualitySchema = z.object({
+  key: z.string().optional(), date: z.string().optional(),
+  maxAgeDays: z.number().int().min(0).max(36500),
+  maxMissingPercent: z.number().int().min(0).max(100),
+});
 export const projectSchema = z.object({
   version: z.literal(1), dataset: datasetSchema, query: querySchema, cards: z.array(cardSchema),
-  comparison: querySchema.optional(), threshold: thresholdSchema.optional(),
+  comparison: querySchema.optional(), threshold: thresholdSchema.optional(), quality: qualitySchema.optional(),
 });
 export type Dataset = z.infer<typeof datasetSchema>;
 export type Query = z.infer<typeof querySchema>;

@@ -107,6 +107,18 @@ export class Database {
     });
   }
 
+  async qualityMetadata(key: string, date: string) {
+    const identity = key ? identifier(key) : "";
+    const checks = [
+      identity ? `COUNT(${identity}) - COUNT(DISTINCT ${identity}) AS duplicates, COUNT(*) - COUNT(${identity}) AS missing_keys` :
+        "NULL AS duplicates, 0 AS missing_keys",
+      date ? `CAST(CAST(MAX(${temporal(identifier(date))}) AS DATE) AS VARCHAR) AS latest` : "NULL AS latest",
+    ];
+    const row = (await this.conn.query("SELECT " + checks.join(", ") + " FROM records")).get(0)!;
+    return { duplicateKeys: row.duplicates == null ? null : Number(row.duplicates),
+      missingKeys: Number(row.missing_keys), latest: row.latest == null ? null : String(row.latest) };
+  }
+
   async preview(): Promise<Row[]> {
     return (await this.conn.query("SELECT * FROM records LIMIT 25")).toArray().map(row => row.toJSON());
   }
