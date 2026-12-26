@@ -21,6 +21,9 @@ type Inspection = { request: string; group: Group; rows?: Row[]; error?: string 
 const plain = (value: number) => value.toLocaleString("en-US", { maximumSignificantDigits: 2, maximumFractionDigits: 20 });
 const percent = (value: number) => (value * 100).toLocaleString("en-US", { maximumSignificantDigits: 2, maximumFractionDigits: 2 }) + "%";
 const shiftText = (shift: number | null) => shift === null ? "" : shift > 0 ? ` (up ${shift})` : shift < 0 ? ` (down ${-shift})` : " (same)";
+/** Rates keep four significant digits below 1, so tiny rates such as 0.000005 never display as 0. */
+const rateNumber = (value: number | null | undefined) => value == null || !Number.isFinite(value) || Math.abs(value) >= 1 ? number(value)
+  : value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
 const modeLabel = { sum: "Sum of rows", constant: "One value per group" } as const;
 
 export function NormalizationPanel() {
@@ -187,9 +190,9 @@ export function NormalizationPanel() {
         {rankings.map(ranking => <figure key={ranking.title} className="ranking">
           <figcaption>{ranking.title}</figcaption>
           <ol aria-label={"Ranking by " + ranking.title}>
-            {ranking.items.map(({ result, value, note }) => <li key={result.label}>
+            {ranking.items.map(({ result, value, note }) => <li key={JSON.stringify(result.group)}>
               <span className="ranking-label">{result.label}{note && <span className="segment-note">{note}</span>}</span>
-              <span className="ranking-value">{number(value)}</span>
+              <span className="ranking-value">{ranking.index < 0 ? number(value) : rateNumber(value)}</span>
               <span className="ranking-bar" aria-hidden data-sign={Math.sign(value)} style={{ width: (ranking.max ? Math.round(100 * Math.abs(value) / ranking.max) : 0) + "%" }} />
             </li>)}
           </ol>
@@ -210,16 +213,16 @@ export function NormalizationPanel() {
             <tr data-level={0}>
               <th scope="row">All groups</th><td>{number(current.all.rows)}</td><td>{number(current.all.numerator)}</td><td>—</td>
               {current.all.rates.flatMap((rate, index) => [
-                <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{number(rate.rate)}</td>, <td key={"k" + index}>—</td>,
+                <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{rateNumber(rate.rate)}</td>, <td key={"k" + index}>—</td>,
                 <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>])}
               <td>—</td>
             </tr>
-            {results.map(result => <tr key={result.label} data-level={1}
+            {results.map(result => <tr key={JSON.stringify(result.group)} data-level={1}
               aria-current={inspected && inspected.group === result.group ? "true" : undefined}>
-              <th scope="row">{result.label}{result.group === null && <span className="segment-note"> (missing)</span>}</th>
+              <th scope="row">{result.label}</th>
               <td>{number(result.rows)}</td><td>{number(result.numerator)}</td><td>{result.absoluteRank}</td>
               {result.rates.flatMap((rate, index) => [
-                <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{number(rate.rate)}</td>,
+                <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{rateNumber(rate.rate)}</td>,
                 <td key={"k" + index}>{rate.rank === null ? "Not ranked" : rate.rank + shiftText(rate.shift)}</td>,
                 <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>])}
               <td><button type="button" className="cell-button" aria-label={"Inspect source rows for " + result.label}

@@ -86,7 +86,7 @@ test("zero, missing and conflicting denominators never produce a rate", async ({
   await expect(findings).toContainText("Region C leads in activity per 1,000 population (one value per group).");
   const eligible = panel.getByRole("list", { name: "Ranking by activity per 1,000 eligible" });
   await expect(eligible.getByRole("listitem")).toHaveText([
-    /Region F \(up 5\).*60/, /Region C \(up 1\).*45/, /Region B \(down 1\).*20/, /Unknown \(up 3\).*20/, /Region A \(down 4\).*12/]);
+    /Region F \(up 5\).*60/, /Region C \(up 1\).*45/, /Region B \(down 1\).*20/, /Unknown \(missing\) \(up 3\).*20/, /Region A \(down 4\).*12/]);
   await expect(panel.getByText("Not ranked: Region D (zero denominator), Region E (missing denominator).")).toBeVisible();
   await expect(panel.getByText(/Not ranked: Region F \(conflicting denominator\)\./)).toBeVisible();
 
@@ -120,6 +120,22 @@ test("a repeated group attribute summed per row is called out", async ({ page })
   await expect(panel.getByRole("note")).toHaveCount(0);
   await expect(panel.getByRole("list", { name: "Ranking by visits per population (one value per group)" }).getByRole("listitem"))
     .toHaveText([/North.*0\.45/, /South.*0\.175/]);
+});
+
+test("a missing group stays distinct from a literal Unknown group, and tiny rates keep their digits", async ({ page }) => {
+  await page.goto("studio/datasets/");
+  await page.locator('input[type="file"]').setInputFiles({ name: "tiny.csv", mimeType: "text/csv", buffer: Buffer.from(
+    "region,cases,population\nUnknown,3,1000000\n,5,1000000\nWest,2,4000000\n") });
+  await expect(page.getByText("tiny.csv loaded.")).toBeVisible();
+  await page.getByRole("link", { name: "Linked analysis" }).click();
+  const panel = page.getByRole("region", { name: "Denominator sensitivity" });
+  await panel.getByRole("button", { name: "Compare denominators" }).click();
+  await expect(panel.getByRole("list", { name: "Ranking by cases per population" }).getByRole("listitem"))
+    .toHaveText([/^Unknown \(missing\) \(same\)\s*0\.000005$/, /^Unknown \(same\)\s*0\.000003$/, /^West \(same\)\s*0\.0000005$/]);
+  const table = panel.getByRole("region", { name: "Denominator comparison" });
+  await expect(table.getByRole("button", { name: "Inspect source rows for Unknown", exact: true })).toHaveCount(1);
+  await table.getByRole("button", { name: "Inspect source rows for Unknown (missing)", exact: true }).click();
+  await expect(panel.getByRole("region", { name: "Source rows for Unknown (missing)", exact: true }).locator("tbody tr")).toHaveCount(1);
 });
 
 for (const width of [320, 1440]) {

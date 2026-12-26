@@ -20,9 +20,13 @@ export type GroupResult = { group: Group; label: string; rows: number; numerator
 export type Overall = { rows: number; numerator: number; numeratorValid: number; rates: Omit<Rate, "rank" | "shift">[] };
 
 export const maxGroups = 500;
-export const unknownLabel = "Unknown";
+/** Missing groups get a label that a literal "Unknown" value in the data can never share. */
+export const unknownLabel = "Unknown (missing)";
 export const scales = [1, 100, 1000, 100000] as const;
-const ratioLike = /(rate|ratio|percent|pct|share|avg|average|mean|median|per_)/i;
+const ratioWords = new Set(["rate", "rates", "ratio", "ratios", "percent", "percentage", "pct", "share", "avg", "average", "mean", "median", "per"]);
+/** Whole-word check, so names such as generated_kwh or corporate_sales are not mistaken for rates. */
+const ratioLike = { test: (name: string) => name.includes("%") ||
+  name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).some(word => ratioWords.has(word)) };
 
 export const groupLabel = (group: Group) => group === null ? unknownLabel : group === "" ? "(blank)" : group;
 export function describeDenominator(spec: NormalizationSpec, denominator: Denominator) {

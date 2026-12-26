@@ -117,7 +117,7 @@ function reference(fixture: Fixture) {
       if (numerators.some(value => value === null)) return fail("missing-numerator");
       return { status: "valid" as Status, rate: numerator / denominator * spec.scale, rank: null as number | null };
     });
-    return { group, label: group === null ? "Unknown" : group === "" ? "(blank)" : group, numerator, rates, absoluteRank: 0 };
+    return { group, label: group === null ? "Unknown (missing)" : group === "" ? "(blank)" : group, numerator, rates, absoluteRank: 0 };
   });
   const order = (a: typeof results[number], b: typeof results[number]) =>
     (a.group === null ? 1 : 0) - (b.group === null ? 1 : 0) || a.label.localeCompare(b.label, "en");
@@ -228,6 +228,13 @@ test("invalid groups block the overall rate and explain why", async () => {
     "A leads in absolute activity. No group has a valid rate for activity per eligible.");
 });
 
+test("a missing group and a literal Unknown group keep distinct labels", async () => {
+  const fixture = fixtures.find(item => item.name === "missing and literal unknown groups")!;
+  const results = analyze((await query(specFor(fixture), filtersFor(fixture))).groups, specFor(fixture));
+  assert.deepEqual(results.map(result => [result.group, result.label]), [["West", "West"], [null, "Unknown (missing)"], ["Unknown", "Unknown"]]);
+  assert.equal(new Set(results.map(result => result.label)).size, results.length);
+});
+
 test("missing counts are reported in the detail", async () => {
   const fixture = fixtures.find(item => item.name === "missing numerator")!;
   const results = analyze((await query(specFor(fixture), filtersFor(fixture))).groups, specFor(fixture));
@@ -263,6 +270,11 @@ test("seeding, ratio warnings and the CSV export", async () => {
   assert.equal(seedNormalization({ ...retail, columns: retail.columns.slice(0, 4) }, defaultQuery(retail)), null);
   assert.deepEqual(ratioWarnings({ dimension: "region", numerator: "return_rate", denominators: [{ field: "orders", mode: "sum" }], scale: 1 }), ["return_rate"]);
   assert.deepEqual(ratioWarnings({ dimension: "region", numerator: "sales_usd", denominators: [{ field: "return_rate", mode: "constant" }], scale: 1 }), []);
+  // Whole words only: rate inside generated or corporate is not a rate.
+  const flagged = (field: string) => ratioWarnings({ dimension: "region", numerator: field, denominators: [{ field: "orders", mode: "sum" }], scale: 1 }).length > 0;
+  assert.deepEqual(["generated_kwh", "corporate_sales", "meantime_hours", "shareholders", "orders", "pcs"].map(flagged), [false, false, false, false, false, false]);
+  assert.deepEqual(["return_rate", "ReturnRate", "avg_price", "pct_complete", "Market share", "income_per_capita", "growth%"].map(flagged),
+    [true, true, true, true, true, true, true]);
 
   const fixture = fixtures[0];
   const spec = specFor(fixture);
