@@ -199,7 +199,6 @@ export function DecompositionPanel() {
                   })}>{open ? "−" : "+"}</button>}
                 {node.level > 1 && <span className="visually-hidden">{segmentLabel(node.path[0])}, </span>}
                 {node.level === 0 ? "All segments" : node.label}
-                {node.path.at(-1) === null && <span className="segment-note"> (missing)</span>}
               </span></th>
               <td>{node.level === 0 ? "—" : siblings.indexOf(node) + 1}</td>
               <td>{number(node.baseline)}</td><td>{number(node.current)}</td>

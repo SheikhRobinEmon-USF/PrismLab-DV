@@ -22,7 +22,8 @@ export type DecompositionNode = Totals & {
   id: string; level: number; path: Segment[]; label: string; change: number; children: DecompositionNode[];
 };
 export const maxSegments = 2000;
-export const unknownLabel = "Unknown";
+/** Missing segments get a label that a literal "Unknown" value in the data can never share. */
+export const unknownLabel = "Unknown (missing)";
 
 const plusDay = (date: string) => {
   const next = new Date(date + "T00:00:00Z");

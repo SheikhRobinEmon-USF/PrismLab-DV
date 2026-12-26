@@ -115,7 +115,7 @@ test("hand-checked sums, missing segments, zeros and negatives", async () => {
   const { tree } = await decompose(spec({}));
   assert.deepEqual([tree.baseline, tree.current, tree.change], [340, 375, 35]);
   assert.deepEqual(tree.children.map(node => [node.label, node.change]),
-    [["East", 100], ["West", -100], ["South", 40], ["Unknown", -10], ["Unknown", 5], ["North", 0]]);
+    [["East", 100], ["West", -100], ["South", 40], ["Unknown (missing)", -10], ["Unknown", 5], ["North", 0]]);
   // The missing region (null) and the literal "Unknown" region stay separate segments, missing last among ties.
   assert.equal(find(tree, null).change, -10);
   assert.equal(find(tree, "Unknown").change, 5);
