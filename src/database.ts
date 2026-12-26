@@ -1,7 +1,8 @@
 import type { AsyncDuckDB, AsyncDuckDBConnection } from "@duckdb/duckdb-wasm";
 import { asset } from "./assets";
 import type { Dataset, Point, Profile, Query, Result, Row } from "./contracts";
-import { compile, identifier, numeric, temporal, type Compiled, type Selection } from "./query";
+import { compile, fieldExpression, identifier, numeric, temporal, type Compiled, type Selection } from "./query";
+import { compileDecomposition, maxSegments, type DecompositionSpec, type Leaf, type Segment, type Totals } from "./decomposition";
 
 export const maxFileSize = 30 * 1024 * 1024;
 const maxRows = 1_000_000;
@@ -134,5 +135,32 @@ export class Database {
     const summary = toPoint((await this.run(compiled.summary)).get(0)!.toJSON());
     const records = (await this.run(compiled.records)).toArray().map(row => row.toJSON());
     return { points: points.slice(0, 5000), summary, records, truncated: points.length > 5000 };
+  }
+
+  /** Leaf totals, an independent root total, and (for a selected segment) its source rows. */
+  async decompose(dataset: Dataset, spec: DecompositionSpec, filters: Query["filters"], timezone: string, node?: Segment[]) {
+    const compiled = compileDecomposition(dataset, spec, filters, timezone, node ?? []);
+    const totals = (row: Record<string, unknown>): Totals => ({
+      baseline: Number(row.baseline), current: Number(row.current),
+      baselineRows: Number(row.baseline_rows), currentRows: Number(row.current_rows),
+      baselineContributing: Number(row.baseline_contributing), currentContributing: Number(row.current_contributing),
+    });
+    const segment = (value: unknown): Segment => value === null || value === undefined ? null : String(value);
+    if (node) {
+      const records = (await this.run(compiled.records)).toArray().map(row => row.toJSON() as Row);
+      return { total: totals((await this.run(compiled.total)).get(0)!.toJSON()), leaves: [], records, truncated: false };
+    }
+    const rows = (await this.run(compiled.leaves)).toArray().map(row => row.toJSON());
+    if (rows.length > maxSegments) throw new Error(`The selected dimensions produce more than ${maxSegments.toLocaleString("en-US")} segments. Choose fewer or broader dimensions.`);
+    const leaves: Leaf[] = rows.map(row => ({ ...totals(row), path: spec.dimensions.map((_, index) => segment(row["d" + index])) }));
+    return { total: totals((await this.run(compiled.total)).get(0)!.toJSON()), leaves, records: [] as Row[], truncated: false };
+  }
+
+  /** Earliest and latest local calendar dates of a date field, for default periods. */
+  async dateRange(dataset: Dataset, field: string, timezone: string) {
+    const expression = `CAST(timezone(?, ${fieldExpression(dataset, field)}) AS DATE)`;
+    const row = (await this.run({ sql: `SELECT CAST(MIN(${expression}) AS VARCHAR) AS earliest, CAST(MAX(${expression}) AS VARCHAR) AS latest FROM records`,
+      params: [timezone, timezone] })).get(0)!.toJSON();
+    return row.earliest == null ? null : { earliest: String(row.earliest), latest: String(row.latest) };
   }
 }

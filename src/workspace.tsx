@@ -1,12 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { asset, demos, type Demo } from "./assets";
 import type { Card, Dataset, Profile, Project, Query, Result, Row } from "./contracts";
 import type { QualityInput } from "./reliability";
 import { Database } from "./database";
 import { clearWorkspace, createFact, importProject, readWorkspace, saveWorkspace, type Snapshot } from "./persistence";
 import { datasetRevision, defaultQuery, type Selection } from "./query";
+import { sharedFilters, type DecompositionSpec, type Segment } from "./decomposition";
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -71,6 +72,7 @@ function useWorkspaceState() {
         version: 1, dataset, query: restore?.query ?? defaultQuery(dataset),
         cards: restore?.cards ?? (reset ? [] : previous?.project.cards ?? []),
         comparison: restore?.comparison, threshold: restore?.threshold, quality: restore?.quality,
+        decomposition: restore?.decomposition,
       } }));
       setNotice(dataset.name + " loaded.");
     } catch (reason) {
@@ -252,6 +254,18 @@ function useWorkspaceState() {
     } catch (reason) { setError(message(reason)); }
   }
 
+  // Stable per project so panels can depend on them without re-running queries on every render.
+  const decompose = useCallback((spec: DecompositionSpec, node?: Segment[]) => {
+    const db = database.current;
+    if (!db || !project) return Promise.reject(new Error("Open a dataset first."));
+    return db.decompose(project.dataset, spec, sharedFilters(project.query, spec), project.query.timezone, node);
+  }, [project]);
+  const dateRange = useCallback((field: string) => {
+    const db = database.current;
+    if (!db || !project) return Promise.reject(new Error("Open a dataset first."));
+    return db.dateRange(project.dataset, field, project.query.timezone);
+  }, [project]);
+
   async function save() {
     if (!snapshot) return;
     try { await saveWorkspace(snapshot); setNotice("Workspace saved on this device."); }
@@ -262,7 +276,7 @@ function useWorkspaceState() {
     error, queryError, notice, dark, setDark: (value: boolean) => {
       setDark(value); localStorage.setItem("prismlab-theme", value ? "dark" : "light");
     }, setError, setNotice, openDemo, openFile, cancel,
-    updateProject, changeQuery, changeType, choose, refreshCard, save };
+    updateProject, changeQuery, changeType, choose, refreshCard, save, decompose, dateRange };
 }
 
 type Workspace = ReturnType<typeof useWorkspaceState>;

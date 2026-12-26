@@ -42,9 +42,15 @@ const qualitySchema = z.object({
   maxAgeDays: z.number().int().min(0).max(36500),
   maxMissingPercent: z.number().int().min(0).max(100),
 });
+const decompositionPeriod = z.object({ start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+export const decompositionSettings = z.object({
+  aggregate: z.enum(["sum", "count"]), measure: z.string(), period: z.string().min(1),
+  baseline: decompositionPeriod, current: decompositionPeriod, dimensions: z.array(z.string().min(1)).min(1).max(2),
+});
 export const projectSchema = z.object({
   version: z.literal(1), dataset: datasetSchema, query: querySchema, cards: z.array(cardSchema),
   comparison: querySchema.optional(), threshold: thresholdSchema.optional(), quality: qualitySchema.optional(),
+  decomposition: decompositionSettings.optional(),
 });
 export type Dataset = z.infer<typeof datasetSchema>;
 export type Query = z.infer<typeof querySchema>;

@@ -177,3 +177,25 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
 .reliability-badge { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .28rem; font-size: .76rem; margin-block: .28rem; }
 .reliability-rules { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: end; margin-top: .75rem; }
 .reliability-rules input { width: 8rem; }
+
+/* KPI driver decomposition */
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.decomposition-form { margin-bottom:.9rem; }
+.decomposition-metrics { margin-block:.4rem .6rem; }
+.decomposition-check { border-left:3px solid var(--accent); padding:.3rem .8rem; margin:.5rem 0; }
+.decomposition-check[data-state="review"] { border-color:var(--hot); color:var(--hot); }
+.decomposition-table { margin-top:.7rem; }
+.decomposition-table th[scope="row"] { font-weight:600; }
+.decomposition-table tr[data-level="0"] th,.decomposition-table tr[data-level="0"] td { background:var(--pressed); font-weight:700; }
+.decomposition-table tr[data-level="2"] th { font-weight:400; }
+.decomposition-table tr[aria-current="true"] th,.decomposition-table tr[aria-current="true"] td { box-shadow:inset 0 -2px 0 var(--accent); }
+.decomposition .segment { display:inline-flex; align-items:center; gap:.35rem; }
+.decomposition .segment-note { color:var(--sub); font-weight:400; font-size:.8rem; }
+.decomposition .disclosure { min-width:1.9rem; min-height:1.9rem; padding:0; line-height:1; font-weight:700; }
+.decomposition .change { display:grid; gap:.2rem; min-width:5.5rem; }
+.decomposition .change-bar { display:block; height:5px; border-radius:3px; background:var(--accent); min-width:1px; }
+.decomposition .change[data-sign="-1"] .change-bar { background:var(--hot); }
+.decomposition .change[data-sign="0"] .change-bar { display:none; }
+.decomposition-records { margin-top:1rem; }
+.decomposition-records h3 { margin:.2rem 0 .3rem; overflow-wrap:anywhere; }
+.decomposition-table th,.decomposition-table td,.decomposition-records th,.decomposition-records td { white-space:nowrap; overflow-wrap:normal; min-width:0; }

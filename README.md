@@ -17,6 +17,8 @@ PrismLab is a collection of five interactive studies built around questions the 
 
 In **A hotter planet**, Decision threshold analysis flags every annual NASA GISTEMP anomaly above or below a chosen value. The chart highlights breaches with diamonds, and the exception table can be filtered by decade. Each row identifies the corresponding source year and annual column.
 
+In Studio's Linked analysis, **Driver decomposition** splits the change in a sum or count between two periods across up to two dimensions. It shows a ranked contribution tree that reconciles to the total, with source rows for every segment. [How it works](docs/studio.md#driver-decomposition)
+
 Each published dashboard and Studio chart links to its **Data reliability** report. The report checks source freshness, missing-value coverage, duplicate keys, and schema consistency in the browser. Change the age and missing-value limits in the report. In Studio, choose the identifier and date columns that describe your dataset before saving the workspace.
 
 ## Run locally

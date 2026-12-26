@@ -1,5 +1,15 @@
 # PrismLab project status
 
+## KPI Driver Decomposition
+
+The December 17, 2026 Weekly Portfolio Build Plan (week 3) calls for a descriptive breakdown of how an additive KPI changed between two periods. Linked analysis now has a Driver decomposition panel. It takes a SUM or COUNT measure, a date field, inclusive baseline and current periods, and one or two text dimensions. DuckDB runs the grouped query in the browser, and TypeScript rolls the leaf groups up into an expandable contribution tree ranked by absolute change. Each row shows baseline, current, change, share of net change and row counts for both periods. Missing segments appear as Unknown (missing), separate from any literal "Unknown" value. Every node can open its source rows in the evidence table. The panel states that the result is descriptive and does not identify causes. It refuses averages, percentages, overlapping periods and a dimension that repeats the measure or period field. Reliability status from the workspace stays visible in the panel heading.
+
+Reconciliation is checked twice. Children must add up to their parent, and the root must match an independently queried total, within a tolerance of 1e-9 times the largest magnitude involved. Exports include the exact group totals as CSV, and a query context JSON with the dataset digest and revision, settings, shared filters, timezone, SQL and reconciliation result. The settings persist in saved workspaces and project JSON.
+
+Checks run on December 26, 2026, in the cloud development container (Node with DuckDB node API for SQL tests, Playwright with Chromium 1243): lint, type checking, 51 of 51 SQL and serialization tests (26 existing, 25 new), the production build, and 41 of 41 Chromium tests (5 new). The 10 reconciliation fixtures cover missing categories, zeros, negative changes, empty periods, two dimensions and count mode. Each fixture also re-queries every tree node with its source filter and compares the totals. The Chromium tests cover the retail workflow, keyboard expansion, source inspection, both exports, reload, shared filters, invalid settings, missing segments, and axe checks at 320 and 1440 pixels.
+
+The fictional retail dataset is synthetic. It is not Siemens data or any employer's data. This feature is on branch `feature/kpi-driver-decomposition` and is not merged or deployed. The root static snapshot will be regenerated when the branch is merged.
+
 ## Data Reliability Warnings
 
 The December 10, 2026 Weekly Portfolio Feature Research plan calls for four browser-side checks. All five published cases and Studio charts surface a linked status. The report shows schema mismatches, exact duplicate keys, missing fields by count, and the age of the latest observation or documented source release. The default limits are 10% missing per checked field and 730 days of age. Both limits are configurable. Checks apply to the dataset, including records outside a chart filter.
