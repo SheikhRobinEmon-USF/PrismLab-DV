@@ -8,6 +8,7 @@ import { Database } from "./database";
 import { clearWorkspace, createFact, importProject, readWorkspace, saveWorkspace, type Snapshot } from "./persistence";
 import { datasetRevision, defaultQuery, type Selection } from "./query";
 import { sharedFilters, type DecompositionSpec, type Segment } from "./decomposition";
+import type { Group, NormalizationSpec } from "./normalization";
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -72,7 +73,7 @@ function useWorkspaceState() {
         version: 1, dataset, query: restore?.query ?? defaultQuery(dataset),
         cards: restore?.cards ?? (reset ? [] : previous?.project.cards ?? []),
         comparison: restore?.comparison, threshold: restore?.threshold, quality: restore?.quality,
-        decomposition: restore?.decomposition,
+        decomposition: restore?.decomposition, normalization: restore?.normalization,
       } }));
       setNotice(dataset.name + " loaded.");
     } catch (reason) {
@@ -260,6 +261,11 @@ function useWorkspaceState() {
     if (!db || !project) return Promise.reject(new Error("Open a dataset first."));
     return db.decompose(project.dataset, spec, sharedFilters(project.query, spec), project.query.timezone, node);
   }, [project]);
+  const normalize = useCallback((spec: NormalizationSpec, group?: Group) => {
+    const db = database.current;
+    if (!db || !project) return Promise.reject(new Error("Open a dataset first."));
+    return db.normalize(project.dataset, spec, project.query.filters, project.query.timezone, group);
+  }, [project]);
   const dateRange = useCallback((field: string) => {
     const db = database.current;
     if (!db || !project) return Promise.reject(new Error("Open a dataset first."));
@@ -276,7 +282,7 @@ function useWorkspaceState() {
     error, queryError, notice, dark, setDark: (value: boolean) => {
       setDark(value); localStorage.setItem("prismlab-theme", value ? "dark" : "light");
     }, setError, setNotice, openDemo, openFile, cancel,
-    updateProject, changeQuery, changeType, choose, refreshCard, save, decompose, dateRange };
+    updateProject, changeQuery, changeType, choose, refreshCard, save, decompose, normalize, dateRange };
 }
 
 type Workspace = ReturnType<typeof useWorkspaceState>;

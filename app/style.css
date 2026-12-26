@@ -199,3 +199,20 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
 .decomposition-records { margin-top:1rem; }
 .decomposition-records h3 { margin:.2rem 0 .3rem; overflow-wrap:anywhere; }
 .decomposition-table th,.decomposition-table td,.decomposition-records th,.decomposition-records td { white-space:nowrap; overflow-wrap:normal; min-width:0; }
+
+/* Analytical denominator sensitivity */
+.normalization-form { margin-bottom:.9rem; }
+.normalization-findings p { margin:.3rem 0; font-weight:600; }
+.normalization-rankings { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:1rem; margin:.8rem 0; }
+.normalization .ranking { margin:0; min-width:0; }
+.normalization .ranking figcaption { font-weight:700; margin-bottom:.35rem; overflow-wrap:anywhere; }
+.normalization .ranking ol { margin:0; padding-left:1.4rem; display:grid; gap:.35rem; }
+.normalization .ranking li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .5rem; }
+.normalization .ranking-label { overflow-wrap:anywhere; }
+.normalization .ranking-value { font-variant-numeric:tabular-nums; }
+.normalization .ranking-bar { grid-column:1 / -1; display:block; height:6px; border-radius:3px; background:var(--accent); min-width:1px; }
+.normalization .ranking-bar[data-sign="-1"] { background:var(--hot); }
+.normalization .ranking-bar[data-sign="0"] { display:none; }
+.normalization .segment-note { color:var(--sub); font-weight:400; font-size:.8rem; }
+.normalization-table td[data-status]:not([data-status="valid"]) { color:var(--hot); }
+.normalization-table tr[data-level="1"] th { font-weight:600; }

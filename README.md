@@ -19,6 +19,8 @@ In **A hotter planet**, Decision threshold analysis flags every annual NASA GIST
 
 In Studio's Linked analysis, **Driver decomposition** splits the change in a sum or count between two periods across up to two dimensions. It shows a ranked contribution tree that reconciles to the total, with source rows for every segment. [How it works](docs/studio.md#driver-decomposition)
 
+**Denominator sensitivity** compares the ranking of groups by an absolute total with their ranking per unit of up to two denominators. Missing, zero, negative and conflicting denominators never produce a rate, and the calculation definition can be exported. [How it works](docs/studio.md#denominator-sensitivity)
+
 Each published dashboard and Studio chart links to its **Data reliability** report. The report checks source freshness, missing-value coverage, duplicate keys, and schema consistency in the browser. Change the age and missing-value limits in the report. In Studio, choose the identifier and date columns that describe your dataset before saving the workspace.
 
 ## Run locally

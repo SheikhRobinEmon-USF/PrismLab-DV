@@ -3,6 +3,7 @@ import { asset } from "./assets";
 import type { Dataset, Point, Profile, Query, Result, Row } from "./contracts";
 import { compile, fieldExpression, identifier, numeric, temporal, type Compiled, type Selection } from "./query";
 import { compileDecomposition, maxSegments, type DecompositionSpec, type Leaf, type Segment, type Totals } from "./decomposition";
+import { compileNormalization, maxGroups, readStats, type Group, type GroupStats, type NormalizationSpec } from "./normalization";
 
 export const maxFileSize = 30 * 1024 * 1024;
 const maxRows = 1_000_000;
@@ -154,6 +155,19 @@ export class Database {
     if (rows.length > maxSegments) throw new Error(`The selected dimensions produce more than ${maxSegments.toLocaleString("en-US")} segments. Choose fewer or broader dimensions.`);
     const leaves: Leaf[] = rows.map(row => ({ ...totals(row), path: spec.dimensions.map((_, index) => segment(row["d" + index])) }));
     return { total: totals((await this.run(compiled.total)).get(0)!.toJSON()), leaves, records: [] as Row[], truncated: false };
+  }
+
+  /** Grouped numerator and denominator statistics, the independent total, and a group's source rows when given. */
+  async normalize(dataset: Dataset, spec: NormalizationSpec, filters: Query["filters"], timezone: string, group?: Group) {
+    const compiled = compileNormalization(dataset, spec, filters, timezone, group);
+    const count = spec.denominators.length;
+    const total = readStats((await this.run(compiled.total)).get(0)!.toJSON(), count);
+    if (group !== undefined) {
+      return { total, groups: [] as GroupStats[], records: (await this.run(compiled.records)).toArray().map(row => row.toJSON() as Row) };
+    }
+    const rows = (await this.run(compiled.groups)).toArray().map(row => row.toJSON());
+    if (rows.length > maxGroups) throw new Error(`${spec.dimension} has more than ${maxGroups.toLocaleString("en-US")} groups. Choose a broader field or add a filter.`);
+    return { total, groups: rows.map(row => readStats(row, count)), records: [] as Row[] };
   }
 
   /** Earliest and latest local calendar dates of a date field, for default periods. */
