@@ -1,5 +1,11 @@
 # PrismLab project status
 
+## Release, December 29, 2026
+
+`feature/warming-citation`, `feature/kpi-driver-decomposition` and `feature/denominator-sensitivity` were merged into `main`. The only source conflict was `src/research/dashboard.tsx`, where the warming citation's revision loader and the reliability checks both changed the case loader. The merged loader runs the reliability checks on whichever revision is shown, latest or archived. The root static snapshot was rebuilt with the `/PrismLab-DV` base path.
+
+Local checks on the merged `main`, with the `/PrismLab-DV` base path as in CI: lint, type checking, 119 of 119 SQL, serialization and archive tests, `python scripts/warming_archive.py check` (1 revision verified), `npm audit` (0 vulnerabilities in the full tree), the production build, and 54 of 54 Chromium tests. In GitHub Actions, [Verify PrismLab](https://github.com/SheikhRobinEmon-USF/PrismLab-DV/actions/runs/52431877311) passed for commit `62b0445`. The [Pages workflow deploy](https://github.com/SheikhRobinEmon-USF/PrismLab-DV/actions/runs/52432203477) and the branch-based Pages build both succeeded and recorded `github-pages` deployments of `62b0445`. The public site was not fetched from the build environment, because its network does not allow `github.io`.
+
 ## Analytical Denominator Sensitivity
 
 The December 24, 2026 Weekly Portfolio Feature Research plan (week 4) calls for comparing absolute and normalized rankings. Linked analysis now has a Denominator sensitivity panel. It groups rows by a text field and compares the ranking by a summed numerator with the ranking per unit of one or two denominators. Each denominator is either summed per row or read as one value per group, and rates can be scaled per 1, 100, 1,000 or 100,000. Missing, invalid, negative, zero and conflicting denominators, and missing numerators, never produce a rate. Those groups stay visible with their status and are not ranked, and the all-groups rate is withheld. The panel shows rank shifts, the relative gap between valid rates, warnings for summed ratio-like fields and for repeated group attributes, reconciliation against an independent total, source rows for every group, a CSV of rates and ranks, and a JSON calculation definition. Settings persist in saved workspaces and project JSON.
@@ -8,7 +14,7 @@ In the fictional retail demo, East leads absolute sales and North leads sales pe
 
 Checks run on December 26, 2026, in the cloud development container (Node with the DuckDB node API for SQL tests, Playwright with Chromium 1243): lint, type checking, `npm audit --omit=dev` (0 vulnerabilities), 110 of 110 SQL and serialization tests (59 new), the production build, the GitHub Pages build with the `/PrismLab-DV` base path, and 47 of 47 Chromium tests (6 new). A follow-up review fixed four defects. Missing groups and segments are now labelled Unknown (missing), so they no longer share a label, an accessible name or a CSV value with a literal "Unknown" value. Tiny rates no longer round to 0. The ratio warning matches whole words, so names like `generated_kwh` are not flagged. `npm audit fix` updated the dev-only `cross-spawn` (critical, Windows) and `minimatch` (low) advisories, and the full audit now reports 0 vulnerabilities. All 25 synthetic normalization fixtures match an independent TypeScript calculation, and every group is reproduced through its own source filter. The Chromium tests cover the retail workflow, exports, reload, invalid denominators, the repeated-attribute warning, and keyboard and axe checks at 320 and 1440 pixels. The proposed KPI (share of normalized findings with reproducible denominators) is a target and has not been measured with users.
 
-This feature is on branch `feature/denominator-sensitivity`, stacked on `feature/kpi-driver-decomposition`. Neither branch is merged or deployed.
+Merged to `main` and deployed on December 29, 2026 (see Release below).
 
 ## KPI Driver Decomposition
 
@@ -18,7 +24,7 @@ Reconciliation is checked twice. Children must add up to their parent, and the r
 
 Checks run on December 26, 2026, in the cloud development container (Node with DuckDB node API for SQL tests, Playwright with Chromium 1243): lint, type checking, 51 of 51 SQL and serialization tests (26 existing, 25 new), the production build, and 41 of 41 Chromium tests (5 new). The 10 reconciliation fixtures cover missing categories, zeros, negative changes, empty periods, two dimensions and count mode. Each fixture also re-queries every tree node with its source filter and compares the totals. The Chromium tests cover the retail workflow, keyboard expansion, source inspection, both exports, reload, shared filters, invalid settings, missing segments, and axe checks at 320 and 1440 pixels.
 
-The fictional retail dataset is synthetic. It is not Siemens data or any employer's data. This feature is on branch `feature/kpi-driver-decomposition` and is not merged or deployed. The root static snapshot will be regenerated when the branch is merged.
+The fictional retail dataset is synthetic. It is not Siemens data or any employer's data. Merged to `main` and deployed on December 29, 2026 (see Release below).
 
 ## Data Reliability Warnings
 
