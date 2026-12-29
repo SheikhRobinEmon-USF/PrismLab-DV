@@ -62,32 +62,9 @@ export function compile(dataset: Dataset, input: Query, selection?: Selection) {
   if ((query.chart === "histogram" || query.chart === "scatter") && columns.get(query.x) !== "number") {
     throw new Error("Choose a numeric X field for this chart.");
   }
-  const predicates = query.filters.map(filter => {
-    const expression = field(filter.field);
-    const type = columns.get(filter.field);
-    const parameter = (value: string) => {
-      if (type === "number" && (!value.trim() || !Number.isFinite(Number(value)))) {
-        throw new Error("Enter a finite number for " + filter.field + ".");
-      }
-      if (type === "date") {
-        if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) {
-          throw new Error("Enter an ISO date or timestamp for " + filter.field + ".");
-        }
-        if (!/(Z|[+-]\d{2}:\d{2})$/.test(value)) {
-          params.push(query.timezone, value);
-          return "timezone(?, ?::TIMESTAMP)";
-        }
-      }
-      params.push(value);
-      return type === "number" ? "?::DOUBLE" : type === "date" ? "?::TIMESTAMPTZ" : "?";
-    };
-    const start = parameter(filter.value);
-    if (filter.kind === "equals") return `${expression} = ${start}`;
-    if (!filter.end) throw new Error("Enter both range endpoints.");
-    const end = parameter(filter.end);
-    if (filter.kind === "window") return `${expression} >= ${start} AND ${expression} < ${end}`;
-    return `${expression} BETWEEN ${start} AND ${end}`;
-  });
+  const filtered = compileFilters(dataset, query.filters, query.timezone);
+  params.push(...filtered.params);
+  const predicates = filtered.clauses;
   const withFilters = [eligibility.replace(/^WHERE /, ""), ...predicates].filter(Boolean);
   const where = withFilters.length ? "WHERE " + withFilters.join(" AND ") : "";
   const size = query.size ? field(query.size) : "NULL::DOUBLE";
@@ -122,6 +99,46 @@ export function compile(dataset: Dataset, input: Query, selection?: Selection) {
     summary: { sql: cte + ` SELECT '' AS key, '' AS "group", ${statistics} FROM points${drill}`, params: recordParams },
     records: { sql: cte + ` SELECT UNNEST(prism_record) FROM points${drill} ORDER BY prism_key, prism_group, CAST(prism_record AS VARCHAR) LIMIT 100`, params: recordParams },
   } satisfies Record<string, Compiled>;
+}
+
+/** Typed SQL expression for a column: numbers and dates are parsed, invalid values become NULL. */
+export function fieldExpression(dataset: Dataset, name: string) {
+  const type = dataset.columns.find(column => column.name === name)?.type;
+  if (!type) throw new Error("Unknown field: " + name);
+  const quoted = identifier(name);
+  return type === "number" ? numeric(quoted) : type === "date" ? temporal(quoted) : quoted;
+}
+
+/** Compile filters into predicates with bound parameters, in order. Shared by every query builder. */
+export function compileFilters(dataset: Dataset, filters: Query["filters"], timezone: string) {
+  const params: string[] = [];
+  const clauses = filters.map(filter => {
+    const expression = fieldExpression(dataset, filter.field);
+    const type = dataset.columns.find(column => column.name === filter.field)?.type;
+    const parameter = (value: string) => {
+      if (type === "number" && (!value.trim() || !Number.isFinite(Number(value)))) {
+        throw new Error("Enter a finite number for " + filter.field + ".");
+      }
+      if (type === "date") {
+        if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) {
+          throw new Error("Enter an ISO date or timestamp for " + filter.field + ".");
+        }
+        if (!/(Z|[+-]\d{2}:\d{2})$/.test(value)) {
+          params.push(timezone, value);
+          return "timezone(?, ?::TIMESTAMP)";
+        }
+      }
+      params.push(value);
+      return type === "number" ? "?::DOUBLE" : type === "date" ? "?::TIMESTAMPTZ" : "?";
+    };
+    const start = parameter(filter.value);
+    if (filter.kind === "equals") return `${expression} = ${start}`;
+    if (!filter.end) throw new Error("Enter both range endpoints.");
+    const end = parameter(filter.end);
+    if (filter.kind === "window") return `${expression} >= ${start} AND ${expression} < ${end}`;
+    return `${expression} BETWEEN ${start} AND ${end}`;
+  });
+  return { clauses, params };
 }
 
 export function describe(query: Query) {

@@ -14,6 +14,8 @@ import { activeThreshold, thresholdPoint } from "./threshold";
 import { ReliabilityBadge, ReliabilityScope } from "./reliability-ui";
 import { defaultQualityRules } from "./reliability";
 import { ThresholdPanel } from "./threshold-panel";
+import { DecompositionPanel } from "./decomposition-panel";
+import { NormalizationPanel } from "./normalization-panel";
 import { useWorkspace } from "./workspace";
 
 const Chart = dynamic(() => import("./chart"), { ssr: false, loading: () => <p role="status">Loading chart</p> });
@@ -233,6 +235,8 @@ function Analysis({ explore }: { explore: boolean }) {
         </>}
         {!comparison && <p className="muted">Capture this view, then change the filters to compare totals and charts.</p>}
       </section>}
+      {explore && <DecompositionPanel />}
+      {explore && <NormalizationPanel />}
       <PointTable result={result} threshold={threshold} />
       <section className="panel"><h2>{selection ? "Selected records" : "Matching records"}</h2>
         {selection && !drill ? <p role="status">Finding source records</p> : <Table label="Matching source records" rows={(selection ? drill : result)?.records ?? []} />}
