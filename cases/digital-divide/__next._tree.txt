@@ -1,8 +1,8 @@
-:HL["/PrismLab-DV/_next/static/chunks/2ydd59l1xw1tg.css","style"]
+:HL["/PrismLab-DV/_next/static/chunks/2lpjlnnt-nsuy.css","style"]
 :HC["/",""]
-:HL["/PrismLab-DV/_next/static/chunks/1zoiel56fxm-4.css","style"]
+:HL["/PrismLab-DV/_next/static/chunks/1xl5rxy1usm6n.css","style"]
 :HL["/PrismLab-DV/_next/static/chunks/0mrz_3w40zpua.css","style"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":{"n":"slug","t":"d","k":"digital-divide","s":[]},"h":96,"c":"$Q3"}]]
 1:[["children",{"s":"cases","h":96,"c":"$Q2"}]]
-0:{"b":"4bQMhVmXMDp0aazc5G06h","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"50jsePE7nMon9KPdgqrRf","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
