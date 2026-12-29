@@ -18,6 +18,14 @@ In Linked analysis, set an inclusive minimum or maximum for the chart's aggregat
 
 The climate-case acceptance check compares the table against all 146 source observations and covers both rule directions, values equal to the threshold, date and decade filters, source references, and reload. The Pages production build, lint, type checking, 26 SQL and serialization tests, and 13 research Chromium tests passed locally. The static release is included at the root for the branch-based GitHub Pages deployment.
 
+## Pinned warming citation
+
+*A hotter planet* now has a **Copy citation** action for the trailing ten-year anomaly through 2025, which was +1.01°C for 2016–2025 against the 1951–1980 baseline. The link names archive revision `gistemp-v4-14c7c1469e225f4a`. That revision holds the normalized NASA GISTEMP v4 snapshot retrieved November 26, 2026, its evidence CSV and the materialized finding, so the link keeps reopening that value after `warming.json` is refreshed. Normal visits and older filtered links still load the live data. An unknown, malformed or altered revision shows an unavailable notice that links to the latest case. [Procedure and design](docs/case-research.md#pinned-warming-citations) · [Storage advisory](docs/CONSULTANCY.md)
+
+The first revision was archived from the committed derivation, whose input digest is `a7b1939d…`. The NASA download and the GitHub Pages settings API were unreachable from the build environment. The archive was therefore not regenerated from a fresh NASA download, and the configured Pages source was not verified. A test-only revised fixture exercises the refresh workflow.
+
+Checks run November 30, 2026, on Node.js 22.23.5 and Python 3.13.18 from a clean `npm ci`: lint, type checking, 35 SQL, serialization and archive tests (9 new), `python scripts/warming_archive.py check`, the Pages build with `NEXT_PUBLIC_BASE_PATH=/PrismLab-DV`, and 35 Chromium tests (9 new). The new browser tests cover a copied citation reopened in a fresh context after the live data changes, with a byte-identical evidence CSV and the 2025 value. They also cover invalid and unknown IDs, a tampered archive file, unpinned legacy links, and keyboard copy with the manual clipboard fallback plus axe at 320 and 1,440 pixels. The dependency audit reported zero vulnerabilities. The root static snapshot was refreshed from that export. The live deployment and the archived URL on the published `/PrismLab-DV/` site have not been verified yet.
+
 ## Research experience redesign
 
 The library and all five case pages share the editorial design, with more visible findings, methodology and lateral navigation. The dashboards provide guided views, shareable filters, reset controls and captioned data tables. The keyboard and viewport checks, preset and table workflow, and filtered-link round trip run in Chromium.

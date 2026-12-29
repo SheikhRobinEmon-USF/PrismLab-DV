@@ -13,7 +13,7 @@ PrismLab is a collection of five interactive studies built around questions the 
 | [New York rides again](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/transit-recovery/) | Recovery across transit modes | MTA Open Data |
 | [The seismic atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/seismic-atlas/) | Where large earthquakes are recorded | USGS Earthquake Catalog |
 
-[UI and UX research](docs/ui-ux-research.md) · [Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md)
+[UI and UX research](docs/ui-ux-research.md) · [Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md) · [Storage advisory](docs/CONSULTANCY.md)
 
 In **A hotter planet**, Decision threshold analysis flags every annual NASA GISTEMP anomaly above or below a chosen value. The chart highlights breaches with diamonds, and the exception table can be filtered by decade. Each row identifies the corresponding source year and annual column.
 

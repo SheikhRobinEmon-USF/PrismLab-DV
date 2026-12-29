@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "case": "warming",
+  "revisions": [
+    {
+      "id": "gistemp-v4-14c7c1469e225f4a",
+      "data": {
+        "path": "gistemp-v4-14c7c1469e225f4a.json",
+        "sha256": "65c024d0c248cb879b885c13ce8bc924cc00e94311f93fa765fe2bb207f9ce47",
+        "bytes": 11452
+      },
+      "evidence": {
+        "path": "gistemp-v4-14c7c1469e225f4a.csv",
+        "sha256": "8e9072d6093a48db36b6b36ec796800b8516889f1fbdadac85ef68be612361bf"
+      },
+      "source": {
+        "name": "NASA GISS GISTEMP v4",
+        "url": "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+        "page": "https://data.giss.nasa.gov/gistemp/",
+        "retrieved": "2026-11-26",
+        "inputs": {
+          "temperature.csv": "a7b1939db2e7e484c798e925e0f07f8184356c52ac0e7ce264adcd0f25e81253"
+        }
+      },
+      "baseline": "1951–1980",
+      "coverage": [
+        1880,
+        2025
+      ],
+      "calculation": {
+        "version": "trailing-mean/1",
+        "description": "Arithmetic mean of NASA’s January–December annual anomaly for the end year and the nine preceding complete years."
+      },
+      "finding": {
+        "measure": "Trailing 10-year mean",
+        "endYear": 2025,
+        "window": [
+          2016,
+          2025
+        ],
+        "value": 1.0139999999999998,
+        "display": "+1.01°C",
+        "text": "The trailing ten-year mean for 2016–2025 was +1.01°C relative to the 1951–1980 baseline."
+      }
+    }
+  ]
+}

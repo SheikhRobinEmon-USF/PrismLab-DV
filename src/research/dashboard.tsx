@@ -10,7 +10,9 @@ import { inspectCase, unsafeCaseData } from "./data-quality";
 import { caseHref, cases, type NewCase } from "./cases";
 import { notes } from "./notes";
 import { CollectionFooter, PublicationHeader, StudyNav, StudyTrail } from "./publication";
-import { GuidedView, ViewActions } from "./view-state";
+import { GuidedView, ViewActions, useSearchParam } from "./view-state";
+import { archiveRoot, parseManifest, resolveRevision, revisionPattern, type WarmingManifest } from "./archive";
+import type { CitationState } from "./citation";
 import type { TemperatureData } from "./temperature";
 import type { ConnectivityData } from "./connectivity";
 import type { TransitData } from "./transit";
@@ -22,28 +24,77 @@ const Connectivity = dynamic(() => import("./connectivity"), { ssr: false });
 const Transit = dynamic(() => import("./transit"), { ssr: false });
 const Seismic = dynamic(() => import("./seismic"), { ssr: false });
 
-function CaseCharts({ slug, data }: { slug: NewCase["slug"]; data: unknown }) {
+function CaseCharts({ slug, data, citation }: { slug: NewCase["slug"]; data: unknown; citation?: CitationState }) {
   switch (slug) {
-    case "warming": return <Temperature data={data as TemperatureData} />;
+    case "warming": return <Temperature data={data as TemperatureData} citation={citation ?? { pinned: false }} />;
     case "digital-divide": return <Connectivity data={data as ConnectivityData} />;
     case "transit-recovery": return <Transit data={data as TransitData} />;
     case "seismic-atlas": return <Seismic data={data as SeismicData} />;
   }
 }
 
+type Loaded = { data: unknown; citation?: CitationState };
+class Unavailable extends Error {}
+
+async function json(path: string, signal: AbortSignal) {
+  const response = await fetch(asset(path), { signal });
+  if (!response.ok) throw new Error("Unable to load " + path);
+  return response.json() as Promise<unknown>;
+}
+
+async function sha256(bytes: ArrayBuffer) {
+  if (!globalThis.crypto?.subtle) return undefined;
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Warming data: the live route by default, or an archived revision resolved only through the manifest. */
+async function loadWarming(snapshot: string | null, signal: AbortSignal): Promise<Loaded> {
+  const manifest: Promise<WarmingManifest> = json(archiveRoot + "manifest.json", signal).then(parseManifest);
+  if (snapshot === null) {
+    manifest.catch(() => undefined);
+    const data = await json("research/warming.json", signal) as TemperatureData;
+    const record = resolveRevision(await manifest.catch(() => undefined) ?? { schema: 1, case: "warming", revisions: [] }, data.revision);
+    return { data, citation: { record, pinned: false } };
+  }
+  if (!revisionPattern.test(snapshot)) throw new Unavailable("This link does not contain a valid archive revision ID.");
+  let index: WarmingManifest;
+  try { index = await manifest; } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Unavailable("The archive index could not be loaded.");
+  }
+  const record = resolveRevision(index, snapshot);
+  if (!record) throw new Unavailable("No archived revision has this ID.");
+  const response = await fetch(asset(archiveRoot + record.data.path), { signal }).catch(error => {
+    if (signal.aborted) throw error;
+    throw new Unavailable("The archived data file could not be loaded.");
+  });
+  if (!response.ok) throw new Unavailable("The archived data file could not be loaded.");
+  const bytes = await response.arrayBuffer();
+  const digest = await sha256(bytes);
+  if (digest !== undefined && digest !== record.data.sha256) throw new Unavailable("The archived data file failed its integrity check.");
+  return { data: JSON.parse(new TextDecoder().decode(bytes)), citation: { record, pinned: true } };
+}
+
 export default function CaseDashboard({ item }: { item: NewCase }) {
-  const [data, setData] = useState<unknown>();
-  const [error, setError] = useState(false);
   const [attempt, tryAgain] = useState(0);
+  const requested = useSearchParam("snapshot");
+  const snapshot = item.slug === "warming" ? requested : null;
+  const request = [item.slug, snapshot ?? "", attempt].join("|");
+  // Results are keyed by request so a changed snapshot never shows the previous revision's data.
+  const [result, setResult] = useState<{ request: string; loaded?: Loaded; error?: string }>();
+  const loaded = result?.request === request ? result.loaded : undefined;
+  const error = result?.request === request && result.error !== undefined ? result.error : false;
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(asset(`research/${item.slug}.json`), { signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error("Unable to load dataset.");
-      return response.json() as Promise<unknown>;
-    }).then(setData).catch(() => { if (!controller.signal.aborted) setError(true); });
+    const load = item.slug === "warming" ? loadWarming(snapshot, controller.signal)
+      : json(`research/${item.slug}.json`, controller.signal).then(data => ({ data }));
+    void load.then(loaded => setResult({ request, loaded })).catch(reason => {
+      if (!controller.signal.aborted) setResult({ request, error: reason instanceof Unavailable ? reason.message : "" });
+    });
     return () => controller.abort();
-  }, [item.slug, attempt]);
-  const quality = useMemo(() => data === undefined ? undefined : inspectCase(item.slug, data), [data, item.slug]);
+  }, [item.slug, snapshot, request]);
+  // Reliability checks run on whichever revision loaded, latest or archived.
+  const quality = useMemo(() => loaded ? inspectCase(item.slug, loaded.data) : undefined, [loaded, item.slug]);
   const narrative = notes[item.slug];
   const next = cases[(cases.findIndex(candidate => candidate.slug === item.slug) + 1) % cases.length];
 
@@ -70,11 +121,20 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
       ]} />
       <section id="case-charts" tabIndex={-1} className="case-data" aria-labelledby="case-charts-title">
         <div className="research-section-head"><h2 id="case-charts-title">Explore the data</h2><ViewActions slug={item.slug} anchor="case-charts" /></div>
-        <ReliabilityScope input={quality} unavailable={error}>
-          {quality ? (unsafeCaseData(quality) ? <p role="alert" className="case-panel">Resolve the schema or duplicate-key warnings before viewing the charts.</p> :
-            <CaseCharts key={item.slug} slug={item.slug} data={data} />) :
-          error ? <div role="alert" className="case-panel"><p>This dataset could not load.</p>
-            <button type="button" onClick={() => { setError(false); tryAgain(value => value + 1); }}>Retry data load</button></div> :
+        {loaded?.citation?.pinned && loaded.citation.record && <p className="case-archive-banner" role="note">
+          You are viewing archived revision <code>{loaded.citation.record.id}</code>, retrieved {loaded.citation.record.source.retrieved}.{" "}
+          <a href={asset(caseHref(item.slug).slice(1))}>Open the latest data</a>
+        </p>}
+        <ReliabilityScope input={quality} unavailable={error !== false}>
+          {loaded && quality ? (unsafeCaseData(quality) ? <p role="alert" className="case-panel">Resolve the schema or duplicate-key warnings before viewing the charts.</p> :
+            <CaseCharts key={item.slug + (snapshot ?? "")} slug={item.slug} data={loaded.data} citation={loaded.citation} />) :
+          typeof error === "string" && error ? <div role="alert" className="case-panel case-unavailable">
+            <h3>Archived revision unavailable</h3>
+            <p>{error} Requested revision: <code>{(snapshot ?? "").slice(0, 64)}</code></p>
+            <p><a href={asset(caseHref(item.slug).slice(1))}>Open the latest {item.name} data</a></p>
+          </div> :
+          error !== false ? <div role="alert" className="case-panel"><p>This dataset could not load.</p>
+            <button type="button" onClick={() => tryAgain(value => value + 1)}>Retry data load</button></div> :
             <p role="status" className="case-panel">Loading {item.source} observations…</p>}
         </ReliabilityScope>
       </section>
