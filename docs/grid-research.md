@@ -14,9 +14,9 @@ These are descriptive comparisons of electricity generation. They do not establi
 
 | Asset | Source | Terms |
 | --- | --- | --- |
-| World and economy electricity generation | [Ember Yearly Electricity Data](https://ember-energy.org/data/yearly-electricity-data/), updated November 17, 2026 · [CSV](https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv) · [Methodology](https://files.ember-energy.org/public-downloads/ember_electricity_data_methodology.pdf) | CC BY 4.0 |
+| World and economy electricity generation | [Ember Yearly Electricity Data](https://ember-energy.org/data/yearly-electricity-data/), updated November 17, 2026. [CSV](https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv), [methodology](https://files.ember-energy.org/public-downloads/ember_electricity_data_methodology.pdf) | CC BY 4.0 |
 | Country boundaries | [Natural Earth 1:110m Admin 0 Countries, v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_admin_0_countries.geojson) | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) |
-| Hero artwork | Generated editorial illustration of transmission and wind infrastructure | Illustration |
+| Cover image | World generation by source, drawn from the snapshot by `scripts/covers.mjs` | Derived from Ember data |
 
 On November 26, 2026 the Ember CSV had SHA-256 `43db1b75e3ae16eff5fc62a4bfa1f10876efa24af953e0069a939441ea95c616`. To reproduce the two checked-in data assets, download the CSV and run `python scripts/prepare-grid.py path/to/ember.csv` with Python 3.11 or later. The upstream download is revised periodically. The script retains the World aggregate and economies with observations between 2000 and 2025, uses Ember’s clean and fossil aggregates and nine individual sources, and checks that the two aggregates reconcile with total generation to within 0.002 TWh.
 

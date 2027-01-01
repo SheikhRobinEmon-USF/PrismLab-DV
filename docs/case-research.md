@@ -1,6 +1,6 @@
-# PrismLab research collection
+# Case data sources
 
-Each case asks a separate question, uses a reproducible public snapshot and includes its own visual analysis, takeaway and source limitations. The four new snapshots were retrieved November 26, 2026 (America/New_York).
+Each case asks a separate question, uses a reproducible public snapshot and includes its own visual analysis, takeaway and source limitations. The climate, connectivity, transit and seismic snapshots were retrieved November 26, 2026 (America/New_York). Each cover image is drawn from its case data by `npm run covers`. The warming cover uses the climate stripes format by Ed Hawkins.
 
 | Case | Question | Source and coverage | Evidence |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Each case asks a separate question, uses a reproducible public snapshot and incl
 | New York rides again | Did MTA modes recover equally? | MTA daily comparable-day series, March 2020–December 2024 | The December 2024 subway average was 77% of the pre-pandemic comparison. Long Island Rail Road was near 94% and MTA road crossings reached 105%. |
 | The seismic atlas | How are large earthquakes distributed? | USGS Earthquake Catalog, 2000–2025 inclusive | The catalog recorded 3,874 earthquakes of magnitude 6.0 or above. Of those, 387 reached magnitude 7.0 or above and 3,063 were shallower than 70 km. |
 
-## Reproduce the four new data snapshots
+## Reproduce the data snapshots
 
 Download the five files below into one directory. Run `python scripts/prepare-cases.py <directory> --retrieved <YYYY-MM-DD>` with the date the files were downloaded, for example `python scripts/prepare-cases.py ~/prismlab-downloads --retrieved 2026-11-26`. Each output embeds the SHA-256 digests of its input files under `provenance`. Revise the research numbers and rerun the browser checks if the source agencies revise past observations.
 
@@ -56,5 +56,3 @@ If the citation feature is removed after publishing, keep `public/research/archi
 - **Connectivity** uses published population shares and preserves the World aggregate. Discrete observations are kept without filling gaps. The five-year ranking requires both the selected and endpoint observations for each economy.
 - **Mobility** averages MTA daily estimates over full calendar months. Recovery averages the published comparable-day ratios. Bridge and tunnel counts are vehicles. Early bus counts used modeled estimates, as described in the MTA methodology. The analysis compares series but cannot infer mode switching.
 - **Seismic** preserves the preferred USGS magnitude and depth and filters to records identified as earthquakes. Points mark epicenters. Annual counts and magnitude bands are descriptive. The map does not account for how depth, soils, infrastructure or exposure affect risk at a specific site.
-
-The cover images are generated illustrations. Chart marks and labels come from the attributed data.

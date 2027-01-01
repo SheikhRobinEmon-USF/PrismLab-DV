@@ -1,48 +1,82 @@
 # PrismLab
 
-PrismLab is a collection of five interactive studies built around questions the public data can answer. Each case combines an explorable dashboard, findings, a conclusion, source notes and CSV export.
+PrismLab is a static web app with two parts. The case collection is five interactive studies of public datasets. The Studio is a workspace for analysing your own CSV or Parquet files. Studio files are processed in the browser with DuckDB-Wasm and are never uploaded.
 
-[Explore the five cases](https://sheikhrobinemon-usf.github.io/PrismLab-DV/)
-![The PrismLab collection featuring Grid Atlas and four more studies](docs/screenshots/prismlab-editorial.webp)
+Live site: https://sheikhrobinemon-usf.github.io/PrismLab-DV/
 
-| Case | Scope | Public source |
+![The PrismLab case collection](docs/screenshots/prismlab-collection.jpg)
+
+## Cases
+
+| Case | Question | Source |
 | --- | --- | --- |
-| [Grid Atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/grid-atlas/) | The global electricity transition | Ember |
-| [A hotter planet](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/warming/) | Global surface temperature anomalies | NASA GISTEMP |
-| [The digital divide](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/digital-divide/) | Internet adoption by economy | World Bank / ITU |
-| [New York rides again](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/transit-recovery/) | Recovery across transit modes | MTA Open Data |
-| [The seismic atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/seismic-atlas/) | Where large earthquakes are recorded | USGS Earthquake Catalog |
+| [Grid Atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/grid-atlas/) | Where is clean electricity replacing fossil power? | Ember |
+| [A hotter planet](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/warming/) | Is global warming visible beyond the hottest individual years? | NASA GISTEMP |
+| [The digital divide](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/digital-divide/) | How much of the world is online, and where are the gaps? | World Bank and ITU |
+| [New York rides again](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/transit-recovery/) | Did the subway, buses and commuter rail recover at the same pace? | MTA Open Data |
+| [The seismic atlas](https://sheikhrobinemon-usf.github.io/PrismLab-DV/cases/seismic-atlas/) | Where are large earthquakes recorded, and how common are the largest events? | USGS Earthquake Catalog |
 
-[UI and UX research](docs/ui-ux-research.md) · [Research notes and reproducibility](docs/case-research.md) · [Project status](PROJECT_STATUS.md) · [Storage advisory](docs/CONSULTANCY.md)
+Each case reads a committed data snapshot with recorded checksums, and every chart can show and export the rows behind it. A data reliability report checks each snapshot for freshness, missing values, duplicate keys and schema changes. The warming case can cite a pinned archive revision, so a quoted figure still resolves after NASA revises its series.
 
-In **A hotter planet**, Decision threshold analysis flags every annual NASA GISTEMP anomaly above or below a chosen value. The chart highlights breaches with diamonds, and the exception table can be filtered by decade. Each row identifies the corresponding source year and annual column.
+## Studio
 
-In Studio's Linked analysis, **Driver decomposition** splits the change in a sum or count between two periods across up to two dimensions. It shows a ranked contribution tree that reconciles to the total, with source rows for every segment. [How it works](docs/studio.md#driver-decomposition)
+- Import a CSV or Parquet file (up to 30 MiB, 80 columns and 1,000,000 rows), or load the retail or earthquake example.
+- Build line, bar, scatter, histogram, heatmap or map charts. Selecting a value shows the source rows that produced it.
+- Compare a filtered view against a baseline, and flag aggregates above or below a threshold.
+- Break a change in a sum or count between two periods down by one or two dimensions (driver decomposition).
+- Check whether a ranking by total still holds per order, per person or per another denominator (denominator sensitivity).
+- Save charts to a storyboard with a claim and caveat, then export the project as JSON, the chart as PNG or SVG, or the story as a single HTML file.
 
-**Denominator sensitivity** compares the ranking of groups by an absolute total with their ranking per unit of up to two denominators. Missing, zero, negative and conflicting denominators never produce a rate, and the calculation definition can be exported. [How it works](docs/studio.md#denominator-sensitivity)
+## Documentation
 
-Each published dashboard and Studio chart links to its **Data reliability** report. The report checks source freshness, missing-value coverage, duplicate keys, and schema consistency in the browser. Change the age and missing-value limits in the report. In Studio, choose the identifier and date columns that describe your dataset before saving the workspace.
+- [Studio guide](docs/studio.md)
+- [Studio walkthrough with the example datasets](docs/case-study.md)
+- [Architecture](docs/architecture.md) and [performance measurements](docs/performance.md)
+- [Case data sources and reproduction](docs/case-research.md), and [Grid Atlas sources](docs/grid-research.md)
+- [Design notes](docs/ui-ux-research.md)
+- [Decision record: citation archive storage](docs/decisions/0001-citation-archive-storage.md)
+- [Project status](PROJECT_STATUS.md)
 
-## Run locally
+## Development
 
-Requires Node.js 22+ and curl. The site uses Next.js App Router, React, TypeScript, ECharts and locally served assets.
+Requires Node.js 22 or later. CI uses Node.js 24.
 
-```sh
+```bash
 npm ci
+```
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000. [The dataset studio](docs/studio.md) is available at `/studio/`. In **Linked analysis**, Decision Threshold evaluates each displayed aggregate against an inclusive minimum or maximum and adds the result to the chart data table and aggregates CSV.
+The dev server runs at http://localhost:3000, and the Studio is at `/studio/`. Checks:
 
-```sh
+```bash
 npm run lint
+```
+
+```bash
 npm run typecheck
+```
+
+```bash
 npm test
+```
+
+```bash
 NEXT_PUBLIC_BASE_PATH=/PrismLab-DV npm run build
-npx playwright install chromium
+```
+
+```bash
 NEXT_PUBLIC_BASE_PATH=/PrismLab-DV npm run e2e
 ```
 
-## Deploy
+The end-to-end tests need a Chromium build (`npx playwright install chromium`). `npm test` runs the unit and SQL tests with Node's test runner and DuckDB. `npm run covers` redraws the case cover images from the data snapshots.
 
-The production export is served under `/PrismLab-DV/`. The repository’s branch-based GitHub Pages configuration serves the checked-in static snapshot at the root. Source lives in `app/`, `src/` and `public/`. Build with the Pages base path and use the contents of `out/` to refresh that snapshot. GitHub Actions deployment is available by setting **Settings → Pages → Source** to **GitHub Actions**.
+## Deployment
+
+The site is exported as static files and served from GitHub Pages under `/PrismLab-DV/`. Pages serves a snapshot of the export committed at the repository root, and `.github/workflows/pages.yml` also deploys the export after the CI workflow passes on `main`. To refresh the root snapshot, build with the base path above and copy the contents of `out/` to the repository root.
+
+## Data
+
+The case snapshots are under `public/research/` and `src/grid/`, with sources, retrieval dates and checksums in [case-research.md](docs/case-research.md). The Studio examples are a synthetic retail CSV and a January 2024 extract of the USGS catalog, recorded in [fixtures/manifest.json](fixtures/manifest.json). The basemap is Natural Earth. The retail data is synthetic and does not describe a real company.

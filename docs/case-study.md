@@ -1,11 +1,11 @@
-# PrismLab case study
+# Studio walkthrough: retail and earthquake examples
 
-PrismLab explores how a local data tool can keep a reader close to the evidence. A visualization can communicate a pattern quickly, but readers often need to know which rows contributed, how missing data was handled, and whether the underlying source has changed since an annotation was written.
+This note follows the two Studio examples. A chart shows a pattern quickly, but a reader also needs to know which rows produced a value, how missing data was handled and whether the source changed after a note was written. The Studio keeps that information with every chart.
 
-The analysis view uses one typed query for the plotted values, table and headline measure. A selected mark narrows the evidence inspector and the linked contributing-row chart. The chart data table provides the same selection path by keyboard. When a chart goes into the storyboard, the card keeps the data digest, query, aggregate value, numerator when applicable, contributing denominator, and limitations.
+The analysis view uses one typed query for the plotted values, the table and the headline measure. Selecting a mark narrows the evidence inspector and the contributing-rows chart, and the chart data table offers the same selection by keyboard. A chart saved to the storyboard keeps the data digest, the query, the aggregate value, the numerator and denominator where they apply, and its stated limitations.
 
-The retail walkthrough starts with 96 synthetic transactions aggregated into twelve monthly groups. The total is $1,568,472. Filtering to South leaves 24 rows totaling $363,972. The published query definition can reproduce these values from the source bytes. The example is fictional, and the comparison describes a difference in filtered totals without assigning causes.
+The retail example has 96 synthetic transactions in twelve monthly groups, with total sales of $1,568,472. Filtering to South leaves 24 rows totaling $363,972. The saved query definition reproduces both values from the source file. The data is synthetic, and the comparison describes a difference in filtered totals without assigning a cause.
 
-The earthquake example demonstrates Parquet import and geographic marks from real USGS observations. A point represents records grouped by exact coordinate pair. Coverage is restricted to the catalog query's date window and magnitude threshold. The sample cannot show geographic or historical differences in overall earthquake incidence.
+The earthquake example shows Parquet import and map marks using real USGS records. Each point groups the records at one coordinate pair. Coverage is limited to the catalog query's date window and magnitude threshold, so the sample cannot show differences in overall earthquake frequency by place or over time.
 
-[Architecture](architecture.md) · [Performance measurements](performance.md)
+See also the [architecture](architecture.md) and [performance measurements](performance.md).
