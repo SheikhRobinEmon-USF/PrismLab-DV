@@ -20,7 +20,7 @@ test("retail sales per order reverse the regional ranking, reconcile, export and
   const findings = panel.getByLabel("Denominator findings");
   await expect(findings).toContainText("East leads in absolute sales_usd, while North leads in sales_usd per orders. 4 of 4 ranked groups change position.");
   await expect(findings).toContainText("The highest valid rate is 0.13% above the lowest, a narrow gap that may not support a ranking.");
-  await expect(panel.getByText(/^Reconciled: group numerators/)).toBeVisible();
+  await expect(panel.getByText(/^Totals check passed: the groups add up/)).toBeVisible();
   await expect(panel.getByRole("link", { name: /Data reliability/ })).toContainText("Review required");
 
   await expect(panel.getByRole("list", { name: "Ranking by Absolute sales_usd" }).getByRole("listitem"))

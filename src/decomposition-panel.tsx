@@ -167,12 +167,12 @@ export function DecompositionPanel() {
       <div className="metrics decomposition-metrics" aria-label="Decomposition summary">
         <div className="metric"><span>Baseline {applied.baseline.start} to {applied.baseline.end}</span><strong>{number(tree.baseline)}</strong></div>
         <div className="metric"><span>Current {applied.current.start} to {applied.current.end}</span><strong>{number(tree.current)}</strong></div>
-        <div className="metric"><span>Net change · {describeDecomposition(applied)}</span><strong>{signed(tree.change)}</strong></div>
+        <div className="metric"><span>Net change in {describeDecomposition(applied).replace(/^./, c => c.toLowerCase())}</span><strong>{signed(tree.change)}</strong></div>
       </div>
       <p role="status" className="decomposition-check" data-state={current.check.reconciled ? "passed" : "review"}>
         {current.check.reconciled
-          ? `Reconciled: every level adds up to its parent and to the independently queried total (tolerance ${plain(current.check.tolerance)}).`
-          : `Review required: the segments differ from the queried total by ${plain(current.check.discrepancy)}${current.check.rowsMatch ? "" : " and the row counts disagree"}.`}
+          ? `Totals check passed: every level adds up to its parent and to the overall total (within ${plain(current.check.tolerance)}).`
+          : `Totals check failed: the segments differ from the queried total by ${plain(current.check.discrepancy)}${current.check.rowsMatch ? "" : " and the row counts disagree"}.`}
       </p>
       <p className="muted">{filters.length ? filters.length === 1 ? "1 shared filter from this view applies to both periods." : `${filters.length} shared filters from this view apply to both periods.` : "No shared filters apply."}
         {" "}{number(tree.baselineRows)} baseline and {number(tree.currentRows)} current rows match.
@@ -183,7 +183,7 @@ export function DecompositionPanel() {
       </div>
       {tree.children.length ? <div className="table-scroll decomposition-table" role="region" tabIndex={0} aria-label="Contribution tree">
         <table>
-          <caption className="visually-hidden">Contribution of each {applied.dimensions.join(" and ")} segment to the change in {describeDecomposition(applied).toLowerCase()}, ranked by absolute change</caption>
+          <caption className="visually-hidden">Contribution of each {applied.dimensions.join(" and ")} segment to the change in {describeDecomposition(applied).replace(/^./, c => c.toLowerCase())}, ranked by absolute change</caption>
           <thead><tr>{["Segment", "Rank", "Baseline", "Current", "Change", "Share of net change", "Rows", "Source"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{rows.map(node => {
             const siblings = node.level === 0 ? [node] : node.level === 1 ? tree.children : rows.find(row => row.id === JSON.stringify(node.path.slice(0, 1)))!.children;
@@ -214,7 +214,7 @@ export function DecompositionPanel() {
       </div> : <p className="muted">No rows fall in either period with these filters.</p>}
       <p className="muted">Shares can exceed 100% or be negative when segments move in opposite directions. Rows marked missing have no valid {applied.dimensions.join(" or ")} value.</p>
       {inspected && <div className="decomposition-records">
-        <h3>Source rows · {pathLabel(inspected.path)}</h3>
+        <h3>Source rows for {pathLabel(inspected.path)}</h3>
         <p className="muted">Shared filters, both periods{inspected.path.length ? ", and " + inspected.path.map((segment, index) =>
           `${applied.dimensions[index]} ${segment === null ? "is missing" : "= " + segment}`).join(", ") : ""}. Shows up to 100 rows.</p>
         {inspected.error ? <p role="alert" className="alert">{inspected.error}</p> : inspected.rows ?

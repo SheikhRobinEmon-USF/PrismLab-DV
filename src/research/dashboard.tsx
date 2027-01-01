@@ -150,7 +150,7 @@ export default function CaseDashboard({ item }: { item: NewCase }) {
           <a href={narrative.reference} target="_blank" rel="noreferrer">Source methodology <ArrowUpRight size={15} aria-hidden /></a>
         </div>
       </section>
-      <Link className="case-next" href={caseHref(next.slug)}>Next case · {next.name}</Link>
+      <Link className="case-next" href={caseHref(next.slug)}>Next case: {next.name}</Link>
     </main>
     <CollectionFooter current={item} />
   </div>;

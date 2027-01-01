@@ -43,9 +43,9 @@ export function TimeControl({ label, values, value, set }: { label: string; valu
 }
 
 export function Metrics({ items }: { items: { label: string; value: string; note: string }[] }) {
-  return <><ReliabilityBadge /><div className="case-metrics" aria-label="Case metrics">
+  return <div className="case-metrics" aria-label="Case metrics">
     {items.map(({ label, value, note }) => <article key={label}><h3>{label}</h3><strong key={value} data-wide={value.length >= 9}>{value}</strong><p>{note}</p></article>)}
-  </div></>;
+  </div>;
 }
 
 export function Panel({ title, detail, controls, wide, evidence, children }: {

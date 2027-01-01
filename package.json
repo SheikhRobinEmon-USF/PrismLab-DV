@@ -13,7 +13,8 @@
     "e2e": "playwright test",
     "preview": "node scripts/serve.mjs",
     "postbuild": "node scripts/offline.mjs",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "covers": "node scripts/covers.mjs"
   },
   "repository": {
     "type": "git",

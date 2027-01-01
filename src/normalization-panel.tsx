@@ -174,8 +174,8 @@ export function NormalizationPanel() {
       </div>
       <p role="status" className="decomposition-check" data-state={current.check.reconciled ? "passed" : "review"}>
         {current.check.reconciled
-          ? `Reconciled: group numerators, summed denominators and row counts add up to the independently queried total (tolerance ${plain(current.check.tolerance)}).`
-          : `Review required: the groups differ from the queried total by ${plain(current.check.discrepancy)}${current.check.rowsMatch ? "" : " and the row counts disagree"}.`}
+          ? `Totals check passed: the groups add up to the overall total, including row counts (within ${plain(current.check.tolerance)}).`
+          : `Totals check failed: the groups differ from the queried total by ${plain(current.check.discrepancy)}${current.check.rowsMatch ? "" : " and the row counts disagree"}.`}
       </p>
       {warnings.map(field => <p key={field} className="alert" role="note">{field} looks like a rate or an average. Summing it across rows is not additive, so choose a count or a total instead.</p>)}
       {applied.denominators.map((item, index) => item.mode === "sum" && repeatsWithinGroups(current.groups!, index) &&

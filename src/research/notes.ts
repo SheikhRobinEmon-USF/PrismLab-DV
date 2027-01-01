@@ -44,7 +44,7 @@ export const notes: Record<NewCase["slug"], Narrative> = {
     findings: [
       { title: "A concentrated geography", text: "The epicenter map shows repeated clusters around the Pacific margin. Many events in the catalog are offshore." },
       { title: "A steep drop at higher magnitudes", text: "Of the 3,874 catalog earthquakes of magnitude 6.0 or above, 387 were magnitude 7.0 or above, about one in ten." },
-      { title: "Depth varies", text: "The catalog recorded 3,063 shallow events below 70 km in this selection, about 79% of all events. The two largest catalog events in the window both had magnitude 9.1." },
+      { title: "Depth varies", text: "3,063 events, about 79%, were shallower than 70 km. The two largest catalog events in the window both had magnitude 9.1." },
     ],
     conclusion: "Large recorded earthquakes cluster geographically, and magnitude 7.0 or above events are a small fraction of the magnitude 6.0 or above catalog. This distribution provides historical context for exposure. Local hazard also depends on distance, depth, soil, buildings, and tsunami exposure.",
     method: "USGS FDSN Event API, UTC dates from January 1, 2000 to January 1, 2026 exclusive, event type earthquake, and preferred magnitude 6.0 or greater. Depth uses the preferred catalog estimate. Natural Earth provides the map geometry.",

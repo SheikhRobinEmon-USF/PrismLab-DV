@@ -16,6 +16,7 @@ import { defaultQualityRules } from "./reliability";
 import { ThresholdPanel } from "./threshold-panel";
 import { DecompositionPanel } from "./decomposition-panel";
 import { NormalizationPanel } from "./normalization-panel";
+import { januaryEarthquakes, retailMonthlySales } from "./demo-art";
 import { useWorkspace } from "./workspace";
 
 const Chart = dynamic(() => import("./chart"), { ssr: false, loading: () => <p role="status">Loading chart</p> });
@@ -65,15 +66,15 @@ function Home({ example }: { example?: Demo }) {
   return <>
     <section className="hero">
       <div>
-        <h1>Make your data<br />tell a clearer story<span>.</span></h1>
-        <p>Explore a dataset, build a chart, and show the evidence behind every claim.</p>
+        <h1>Dataset studio</h1>
+        <p>Analyse a CSV or Parquet file in your browser. Every chart value links back to its source rows, and nothing is uploaded.</p>
         <a className="button primary" href="#workspace-import">Import data</a>
         <Link className="button" href={studioHref(project ? "explore" : "datasets")}>{project ? "Resume workspace" : "Open studio"}</Link>
       </div>
       <DemoArt variant="retail" />
     </section>
     <section aria-labelledby="examples-heading" className="home-section">
-      <div className="section-title"><h2 id="examples-heading">Example datasets</h2>{project && <span className="muted">Open dataset · {project.dataset.name}</span>}</div>
+      <div className="section-title"><h2 id="examples-heading">Example datasets</h2>{project && <span className="muted">Open dataset: {project.dataset.name}</span>}</div>
       <div className="demo-grid">
         {(Object.keys(demos) as Demo[]).map(key => <article className="demo-card" key={key}>
           <DemoArt variant={key} /><div><h3>{demos[key].name}</h3><p>{demos[key].description}</p>
@@ -88,12 +89,14 @@ function Home({ example }: { example?: Demo }) {
 }
 
 function DemoArt({ variant }: { variant: Demo }) {
-  const bars = [22, 34, 28, 46, 52, 40, 62, 71, 56, 79, 71, 88];
+  const peak = Math.max(...retailMonthlySales);
   return <div className={"demo-art " + variant} aria-hidden="true">
     <div className="art-grid" />
-    {variant === "retail" ? <div className="art-bars">{bars.map((value, index) => <i key={index} style={{ height: value + "%" }} />)}</div> :
-      <div className="art-dots">{bars.map((value, index) => <i key={index} style={{ left: ((index * 31 + 13) % 94) + "%", top: ((value * 7) % 88) + "%", width: 5 + value / 11, height: 5 + value / 11 }} />)}</div>}
-    <div className="art-label">{variant === "retail" ? "Retail performance" : "Global earthquakes"}</div>
+    {variant === "retail"
+      ? <div className="art-bars">{retailMonthlySales.map((value, index) => <i key={index} style={{ height: (value / peak) * 100 + "%" }} />)}</div>
+      : <div className="art-dots">{januaryEarthquakes.map(([lon, lat, mag], index) => <i key={index}
+        style={{ left: ((lon + 340) % 360) / 3.6 + "%", top: (75 - lat) / 1.4 + "%", width: 2 + (mag - 5) * 3, height: 2 + (mag - 5) * 3 }} />)}</div>}
+    <div className="art-label">{variant === "retail" ? "Retail sales by month, 2024" : "Earthquakes of magnitude 5+, January 2024"}</div>
   </div>;
 }
 
@@ -230,7 +233,7 @@ function Analysis({ explore }: { explore: boolean }) {
               <Chart query={comparison} points={baseline.points} dark={dark} /></div>
           </div>
           {comparable
-            ? <p>Change {number(difference)} · {percent === null ? "No percentage available" : number(percent) + "% of baseline magnitude"}</p>
+            ? <p>Change {number(difference)} ({percent === null ? "no percentage available" : number(percent) + "% of baseline magnitude"})</p>
             : <p>Use matching fields, aggregation, units, and missing-value handling to compare totals. Compare maps and histograms with the same chart type.</p>}
         </>}
         {!comparison && <p className="muted">Capture this view, then change the filters to compare totals and charts.</p>}
@@ -271,7 +274,7 @@ function Storyboard() {
     {cards.length === 0 && <div className="panel"><h2>Your storyboard is empty</h2><p>Add a chart from Chart composer or Linked analysis to capture its evidence.</p></div>}
     {visible.map((card, index) => <article key={card.id} className={presenting ? "panel story-card presentation" : "panel story-card"}>
       {(card.evidence.datasetRevision ? card.evidence.datasetRevision !== datasetRevision(dataset) : card.evidence.datasetDigest !== dataset.digest) &&
-        <div className="status"><span>Stale evidence · This card uses a different source revision.</span>
+        <div className="status"><span>Stale evidence: this card was captured from a different source revision.</span>
           {!presenting && <button onClick={() => void refreshCard(card)}>Refresh evidence</button>}</div>}
       {presenting ? <><h2>{card.title}</h2><p className="story-claim">{card.claim}</p></> : <>
         <div className="section-title"><h2>{card.title || "Untitled card"}</h2><div className="button-row">

@@ -101,7 +101,7 @@ export default function Temperature({ data, citation }: { data: TemperatureData;
         <Chart option={trend} label="Annual global temperature anomalies, trailing ten-year mean, and threshold breaches marked with diamonds" chooseX={index => {
           if (rangeRows[index]) setYear(String(rangeRows[index][0]));
         }} />
-        <p className="case-chart-values"><strong className="case-breach-key"><span aria-hidden>◆</span> Threshold breach</strong> · Annual anomaly {direction} {target}°C</p>
+        <p className="case-chart-values"><strong className="case-breach-key"><span aria-hidden>◆</span> Threshold breach:</strong> annual anomaly {direction} {target}°C</p>
       </Panel>
       <Panel wide title="Decision threshold analysis" detail="Flag annual anomalies relative to 1951–1980. Values equal to the threshold never count as breaches.">
         <form key={threshold} className="case-controls case-threshold-controls" onSubmit={event => {
@@ -133,12 +133,12 @@ export default function Temperature({ data, citation }: { data: TemperatureData;
             <tbody>{exceptions.map(([exceptionYear, value]) => <tr key={exceptionYear}>
               <th scope="row"><button type="button" aria-label={`Inspect ${exceptionYear}`} onClick={() => setYear(String(exceptionYear))}>{exceptionYear}</button></th>
               <td>{chartFormat(value)}</td>
-              <td><a href={nasaCsv} aria-label={`NASA GISTEMP CSV, ${exceptionYear} row, J-D column`}>NASA GISTEMP · {exceptionYear}, J-D</a></td>
+              <td><a href={nasaCsv} aria-label={`NASA GISTEMP CSV, ${exceptionYear} row, J-D column`}>NASA GISTEMP, {exceptionYear}, J-D</a></td>
             </tr>)}</tbody>
           </table>
         </div>
         {!exceptions.length && <p>No threshold breaches match this view.</p>}
-        <p><a href={asset("research/warming.json")}>PrismLab data snapshot</a> · The source CSV uses the J-D column for annual values.</p>
+        <p><a href={asset("research/warming.json")}>PrismLab data snapshot</a>. Annual values come from the J-D column of the source CSV.</p>
       </Panel>
       <Panel title="Heat across the calendar" detail="Select a cell to inspect that month and year"
         evidence={{ caption: "NASA GISTEMP monthly anomalies (°C)", columns: ["Year", ...months], rows: recent.map(row => [row[0], ...row.slice(2)]) }}>

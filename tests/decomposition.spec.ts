@@ -25,7 +25,7 @@ test("retail sales change decomposes by region and channel, reconciles, exports 
   await expect(summary).toContainText("681,924");
   await expect(summary).toContainText("886,548");
   await expect(summary).toContainText("+204,624");
-  await expect(panel.getByText(/^Reconciled: every level adds up/)).toBeVisible();
+  await expect(panel.getByText(/^Totals check passed: every level adds up/)).toBeVisible();
   // Retail's missing return rates keep the upstream reliability warning visible beside the result.
   await expect(panel.getByRole("link", { name: /Data reliability/ })).toContainText("Review required");
 
@@ -109,7 +109,7 @@ test("missing segments appear as Unknown and negative changes reconcile", async 
   await panel.getByLabel("Current to").fill("2024-02-29");
   await panel.getByRole("button", { name: "Decompose change" }).click();
   await expect(panel.getByLabel("Decomposition summary")).toContainText("−5");
-  await expect(panel.getByText(/^Reconciled/)).toBeVisible();
+  await expect(panel.getByText(/^Totals check passed/)).toBeVisible();
   const rows = panel.getByRole("region", { name: "Contribution tree" }).locator('tr[data-level="1"]');
   await expect(rows).toHaveText([/North.*\+30.*−600\.0%/, /Unknown \(missing\).*−30.*\+600\.0%/, /South.*−5.*\+100\.0%/]);
   await panel.getByRole("button", { name: "Inspect source rows for Unknown" }).click();

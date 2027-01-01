@@ -21,7 +21,7 @@ test("the collection links to five complete cases", async ({ page }) => {
   }
   await page.getByRole("link", { name: /A hotter planet/ }).click();
   await expect(page.getByLabel("Case metrics")).toContainText("+1.19°C");
-  await page.getByRole("link", { name: /Next case · The digital divide/ }).click();
+  await page.getByRole("link", { name: /Next case: The digital divide/ }).click();
   await expect(page.getByLabel("Case metrics")).toContainText("71.2%");
 });
 

@@ -200,7 +200,7 @@ function Drivers({ row, prior, year, name }: { row?: Row; prior?: Row; year: num
   const total = row && prior ? row[1] - prior[1] : null;
   return <section className="grid-panel grid-drivers" aria-labelledby="grid-drivers-title">
     <ReliabilityBadge />
-    <div className="grid-panel-head"><div><h2 id="grid-drivers-title">What drove the change?</h2><p>{name} · {year} vs. {year - 1}</p></div>
+    <div className="grid-panel-head"><div><h2 id="grid-drivers-title">What drove the change?</h2><p>{name}, {year} compared with {year - 1}</p></div>
       {total !== null && <span className="grid-year-tag">{signed(total, 0)} TWh total</span>}
     </div>
     {changes.length ? <>
@@ -334,7 +334,7 @@ export default function Dashboard() {
       </ReliabilityScope>
       {leadingGain && <aside id="grid-findings" className="grid-insight">
         <span className="grid-insight-icon"><Zap size={22} fill="currentColor" aria-hidden /></span>
-        <div><h2>Conclusion · {leadingGain.name} drove the biggest gain in {recentYear}</h2>
+        <div><h2>Conclusion: {leadingGain.name} drove the biggest gain in {recentYear}</h2>
           <p>Globally, {leadingGain.name.toLowerCase()} added {whole(leadingGain.value)} TWh. Clean generation changed by {signed(globalCleanGrowth, 0)} TWh and fossil generation by {signed(globalFossilDelta, 0)} TWh. Fossil generation still supplied {number(percent(worldLatest[3], worldLatest[1]))}% of the total.</p></div>
         <a href={REPORT} target="_blank" rel="noreferrer">Read Ember’s analysis <ArrowUpRight size={17} aria-hidden /></a>
       </aside>}

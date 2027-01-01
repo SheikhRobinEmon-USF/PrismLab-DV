@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const item = cases.find(item => item.slug === slug);
   if (!item) return {};
-  return { title: item.name + " — PrismLab", description: item.question };
+  return { title: item.name + ": PrismLab", description: item.question };
 }
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
