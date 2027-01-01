@@ -25,7 +25,7 @@ Run on January 1, 2027, in a Linux cloud container with Node.js 22.24.0, Python 
 
 The minimum sample check has 25 acceptance fixtures in `tests/sample.test.ts`. Chart averages run through the query compiler and group rates through the denominator sensitivity SQL in DuckDB, and each result is compared with hand-checked expected values. The fixtures cover all four checks (sufficient, below minimum, no observations, unknown), both sample bases, empty views, missing and invalid values, fractional denominators and both ranking modes. `tests/sample.spec.ts` covers the retail workflow, exports, reload, invalid input and axe at 320 and 1,440 pixels.
 
-CI and deployment results for this release are recorded below once they finish.
+In GitHub Actions, [Verify PrismLab run 53094676150](https://github.com/SheikhRobinEmon-USF/PrismLab-DV/actions/runs/53094676150) passed for `b4e3183`. The [Pages deploy run 53094926336](https://github.com/SheikhRobinEmon-USF/PrismLab-DV/actions/runs/53094926336) and the branch-based Pages build both succeeded and recorded `github-pages` deployments of `b4e3183`.
 
 ## Not yet verified
 
