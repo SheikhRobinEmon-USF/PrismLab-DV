@@ -52,10 +52,14 @@ export const normalizationSettings = z.object({
   denominators: z.array(z.object({ field: z.string().min(1), mode: z.enum(["sum", "constant"]) })).min(1).max(2),
   scale: z.union([z.literal(1), z.literal(100), z.literal(1000), z.literal(100000)]),
 });
+export const sampleSettings = z.object({
+  minimum: z.number().int().min(1).max(1_000_000_000), basis: z.enum(["rows", "denominator"]), rankSufficientOnly: z.boolean(),
+});
 export const projectSchema = z.object({
   version: z.literal(1), dataset: datasetSchema, query: querySchema, cards: z.array(cardSchema),
   comparison: querySchema.optional(), threshold: thresholdSchema.optional(), quality: qualitySchema.optional(),
   decomposition: decompositionSettings.optional(), normalization: normalizationSettings.optional(),
+  sample: sampleSettings.optional(),
 });
 export type Dataset = z.infer<typeof datasetSchema>;
 export type Query = z.infer<typeof querySchema>;

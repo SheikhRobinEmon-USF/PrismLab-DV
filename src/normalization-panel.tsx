@@ -5,16 +5,17 @@ import type { Row } from "./contracts";
 import { number, Table } from "./controls";
 import {
   analyze, compileNormalization, describeDenominator, finding, groupLabel, normalizationRows, overall, ratioWarnings,
-  reconcile, relativeSpread, repeatsWithinGroups, scales, seedNormalization, statusLabel, validateNormalization,
-  type Group, type GroupResult, type GroupStats, type NormalizationSpec, type Overall,
+  reconcile, relativeSpread, repeatsWithinGroups, sampleFinding, scales, seedNormalization, statusLabel, validateNormalization,
+  type Group, type GroupResult, type GroupStats, type NormalizationSpec, type Rate,
 } from "./normalization";
+import { sampleFor, sampleLabel, significanceNote, summaryText } from "./sample";
 import { csvCell, download } from "./persistence";
 import { datasetRevision } from "./query";
 import { ReliabilityBadge } from "./reliability-ui";
 import { useWorkspace } from "./workspace";
 
 type Outcome = {
-  request: string; groups?: GroupStats[]; results?: GroupResult[]; all?: Overall; check?: ReturnType<typeof reconcile>; error?: string;
+  request: string; groups?: GroupStats[]; total?: GroupStats; check?: ReturnType<typeof reconcile>; error?: string;
 };
 type Inspection = { request: string; group: Group; rows?: Row[]; error?: string };
 
@@ -25,6 +26,11 @@ const shiftText = (shift: number | null) => shift === null ? "" : shift > 0 ? ` 
 const rateNumber = (value: number | null | undefined) => value == null || !Number.isFinite(value) || Math.abs(value) >= 1 ? number(value)
   : value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
 const modeLabel = { sum: "Sum of rows", constant: "One value per group" } as const;
+const sampleText = (rate: Rate) => !rate.sample ? "" : rate.sample.size === null ? sampleLabel(rate.sample.status)
+  : `${number(rate.sample.size)} (${sampleLabel(rate.sample.status).toLowerCase()})`;
+function excludedReason(rate: Rate) {
+  return rate.status === "valid" ? "sample below minimum" : statusLabel(rate.status).toLowerCase();
+}
 
 export function NormalizationPanel() {
   const { project, updateProject, normalize } = useWorkspace();
@@ -41,8 +47,7 @@ export function NormalizationPanel() {
     if (!request || !applied || invalid) return;
     let active = true;
     void normalize(applied).then(({ groups, total }) => {
-      const results = analyze(groups, applied);
-      if (active) setOutcome({ request, groups, results, all: overall(results, total, applied), check: reconcile(groups, total, applied) });
+      if (active) setOutcome({ request, groups, total, check: reconcile(groups, total, applied) });
     }).catch(reason => { if (active) setOutcome({ request, error: reason instanceof Error ? reason.message : String(reason) }); });
     return () => { active = false; };
   }, [request, applied, invalid, normalize]);
@@ -60,8 +65,10 @@ export function NormalizationPanel() {
   const texts = dataset.columns.filter(column => column.type === "text");
   const numbers = dataset.columns.filter(column => column.type === "number");
   const form = applied ?? seedNormalization(dataset, query);
-  const current = outcome?.request === request && !invalid ? outcome : undefined;
-  const results = current?.results;
+  const sample = sampleFor(project);
+  const found = outcome?.request === request && !invalid ? outcome : undefined;
+  const results = applied && found?.groups ? analyze(found.groups, applied, sample) : undefined;
+  const current = found && { ...found, all: results && applied && found.total ? overall(results, found.total, applied) : undefined };
   const inspected = inspection?.request === request ? inspection : undefined;
 
   if (!form) {
@@ -92,14 +99,14 @@ export function NormalizationPanel() {
 
   function exportCsv() {
     if (!results || !current?.all || !applied) return;
-    download("prismlab-denominators.csv", normalizationRows(results, current.all, applied).map(row => row.map(csvCell).join(",")).join("\r\n"), "text/csv");
+    download("prismlab-denominators.csv", normalizationRows(results, current.all, applied, sample).map(row => row.map(csvCell).join(",")).join("\r\n"), "text/csv");
   }
   function exportDefinition() {
     if (!results || !current?.all || !current.check || !applied || !dataset || !query) return;
     const compiled = compileNormalization(dataset, applied, query.filters, query.timezone);
     download("prismlab-denominator-definition.json", JSON.stringify({
       dataset: { name: dataset.name, digest: dataset.digest, revision: datasetRevision(dataset), source: dataset.source, license: dataset.license },
-      settings: applied, filters: query.filters, timezone: query.timezone,
+      settings: applied, sample, filters: query.filters, timezone: query.timezone,
       calculation: {
         numerator: `SUM(${applied.numerator}) over the rows of each ${applied.dimension} group`,
         denominators: applied.denominators.map(item => ({
@@ -113,7 +120,10 @@ export function NormalizationPanel() {
           "No denominator value is negative and the denominator is not zero.",
           "Groups without a valid rate are shown but not ranked, and the overall rate is reported only when every group is valid.",
         ],
-        ranking: "Highest first. Ties are ordered by group label, with Unknown last.",
+        ranking: "Highest first. Ties are ordered by group label, with Unknown last." +
+          (sample.rankSufficientOnly ? " Rates below the minimum sample are not ranked." : ""),
+        sample: `Sample size is ${sample.basis === "rows" ? "the number of source rows in the group" : "the rate's own denominator, which must be a whole count"}. ` +
+          `A rate with fewer than ${sample.minimum} is flagged. ${significanceNote}`,
         missingGroups: "Missing or invalid group values form the Unknown group.",
       },
       overall: current.all, reconciliation: current.check,
@@ -131,7 +141,8 @@ export function NormalizationPanel() {
       const ranked = results.filter(result => result.rates[index].rank !== null).sort((a, b) => a.rates[index].rank! - b.rates[index].rank!);
       return {
         title: describeDenominator(applied, item),
-        items: ranked.map(result => ({ result, value: result.rates[index].rate!, note: shiftText(result.rates[index].shift) })),
+        items: ranked.map(result => ({ result, value: result.rates[index].rate!,
+          note: shiftText(result.rates[index].shift) + (result.rates[index].sample?.status === "sufficient" ? "" : ", small sample") })),
         max: Math.max(0, ...ranked.map(result => Math.abs(result.rates[index].rate!))),
         excluded: results.filter(result => result.rates[index].rank === null),
         index,
@@ -168,8 +179,10 @@ export function NormalizationPanel() {
       <div className="normalization-findings" aria-label="Denominator findings">
         {applied.denominators.map((item, index) => {
           const spread = relativeSpread(results, index);
+          const warning = sampleFinding(results, applied, index, sample);
           return <p key={item.field + item.mode}>{finding(results, applied, index)}
-            {spread !== null && ` The highest valid rate is ${percent(spread)} above the lowest${spread < 0.01 ? ", a narrow gap that may not support a ranking" : ""}.`}</p>;
+            {spread !== null && ` The highest ranked rate is ${percent(spread)} above the lowest${spread < 0.01 ? ", a narrow gap that may not support a ranking" : ""}.`}
+            {warning && " " + warning}</p>;
         })}
       </div>
       <p role="status" className="decomposition-check" data-state={current.check.reconciled ? "passed" : "review"}>
@@ -180,6 +193,11 @@ export function NormalizationPanel() {
       {warnings.map(field => <p key={field} className="alert" role="note">{field} looks like a rate or an average. Summing it across rows is not additive, so choose a count or a total instead.</p>)}
       {applied.denominators.map((item, index) => item.mode === "sum" && repeatsWithinGroups(current.groups!, index) &&
         <p key={item.field} className="alert" role="note">{item.field} has one repeated value within every group. If it describes the group, such as a population, choose {modeLabel.constant} so it is not counted once per row.</p>)}
+      <p role="note" className="sample-summary" aria-label="Sample check">
+        {applied.denominators.map((item, index) => (applied.denominators.length > 1 ? `${item.field}: ` : "") +
+          summaryText(results.map(result => result.rates[index].sample!), sample.minimum, "rate") + " ").join("")}
+        Sample size is {sample.basis === "rows" ? "the number of source rows in each group" : "each rate's denominator"}. {significanceNote}
+      </p>
       <p className="muted">{query.filters.length ? query.filters.length === 1 ? "1 filter from this view applies." : `${query.filters.length} filters from this view apply.` : "No filters apply."}
         {" "}{number(current.all.rows)} rows in {number(results.length)} {applied.dimension} groups match.</p>
       <div className="button-row">
@@ -197,7 +215,7 @@ export function NormalizationPanel() {
             </li>)}
           </ol>
           {ranking.excluded.length > 0 && <p className="muted">Not ranked: {ranking.excluded.map(result =>
-            `${result.label} (${statusLabel(result.rates[ranking.index].status).toLowerCase()})`).join(", ")}.</p>}
+            `${result.label} (${excludedReason(result.rates[ranking.index])})`).join(", ")}.</p>}
         </figure>)}
       </div>}
       {results.length ? <div className="table-scroll decomposition-table normalization-table" role="region" tabIndex={0} aria-label="Denominator comparison">
@@ -205,7 +223,7 @@ export function NormalizationPanel() {
           <caption className="visually-hidden">Absolute {applied.numerator} and rates per denominator for each {applied.dimension} group</caption>
           <thead><tr>
             {[applied.dimension, "Rows", `Absolute ${applied.numerator}`, "Absolute rank"].map(label => <th scope="col" key={label}>{label}</th>)}
-            {applied.denominators.flatMap((item, index) => [`Denominator ${index + 1}: ${item.field}`, describeDenominator(applied, item), `Rank ${index + 1}`, `Status ${index + 1}`])
+            {applied.denominators.flatMap((item, index) => [`Denominator ${index + 1}: ${item.field}`, describeDenominator(applied, item), `Rank ${index + 1}`, `Status ${index + 1}`, `Sample ${index + 1}`])
               .map(label => <th scope="col" key={label}>{label}</th>)}
             <th scope="col">Source</th>
           </tr></thead>
@@ -214,7 +232,8 @@ export function NormalizationPanel() {
               <th scope="row">All groups</th><td>{number(current.all.rows)}</td><td>{number(current.all.numerator)}</td><td>—</td>
               {current.all.rates.flatMap((rate, index) => [
                 <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{rateNumber(rate.rate)}</td>, <td key={"k" + index}>—</td>,
-                <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>])}
+                <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>,
+                <td key={"n" + index}>—</td>])}
               <td>—</td>
             </tr>
             {results.map(result => <tr key={JSON.stringify(result.group)} data-level={1}
@@ -224,7 +243,8 @@ export function NormalizationPanel() {
               {result.rates.flatMap((rate, index) => [
                 <td key={"d" + index}>{number(rate.denominator)}</td>, <td key={"r" + index}>{rateNumber(rate.rate)}</td>,
                 <td key={"k" + index}>{rate.rank === null ? "Not ranked" : rate.rank + shiftText(rate.shift)}</td>,
-                <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>])}
+                <td key={"s" + index} data-status={rate.status}>{statusLabel(rate.status)}{rate.detail && <span className="segment-note"> {rate.detail}</span>}</td>,
+                <td key={"n" + index} data-sample={rate.sample?.status}>{sampleText(rate)}</td>])}
               <td><button type="button" className="cell-button" aria-label={"Inspect source rows for " + result.label}
                 onClick={() => setInspection({ request, group: result.group })}>Inspect rows</button></td>
             </tr>)}

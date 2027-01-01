@@ -73,7 +73,7 @@ function useWorkspaceState() {
         version: 1, dataset, query: restore?.query ?? defaultQuery(dataset),
         cards: restore?.cards ?? (reset ? [] : previous?.project.cards ?? []),
         comparison: restore?.comparison, threshold: restore?.threshold, quality: restore?.quality,
-        decomposition: restore?.decomposition, normalization: restore?.normalization,
+        decomposition: restore?.decomposition, normalization: restore?.normalization, sample: restore?.sample,
       } }));
       setNotice(dataset.name + " loaded.");
     } catch (reason) {

@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { normalizationSettings, type Dataset, type Query } from "./contracts";
 import { compileFilters, fieldExpression, type Compiled } from "./query";
+import { rateSample, sampleLabel, type SampleCheck, type SampleSettings } from "./sample";
 
 /**
  * Analytical denominator sensitivity: compares the ranking of groups by an absolute total with their
@@ -15,7 +16,7 @@ export type Group = string | null;
 export type DenominatorStats = { sum: number | null; valid: number; distinct: number; min: number | null; max: number | null };
 export type GroupStats = { group: Group; rows: number; numerator: number | null; numeratorValid: number; denominators: DenominatorStats[] };
 export type Status = "valid" | "missing-numerator" | "missing-denominator" | "conflicting-denominator" | "negative-denominator" | "zero-denominator" | "no-rows";
-export type Rate = { denominator: number | null; rate: number | null; status: Status; detail: string; rank: number | null; shift: number | null };
+export type Rate = { denominator: number | null; rate: number | null; status: Status; detail: string; rank: number | null; shift: number | null; sample?: SampleCheck };
 export type GroupResult = { group: Group; label: string; rows: number; numerator: number; numeratorValid: number; absoluteRank: number; rates: Rate[] };
 export type Overall = { rows: number; numerator: number; numeratorValid: number; rates: Omit<Rate, "rank" | "shift">[] };
 
@@ -126,17 +127,24 @@ export function rateFor(stats: Pick<GroupStats, "rows" | "numerator" | "numerato
 const byLabel = (a: { group: Group; label: string }, b: { group: Group; label: string }) =>
   Number(a.group === null) - Number(b.group === null) || a.label.localeCompare(b.label, "en");
 
-/** Rank groups by absolute numerator and by each valid rate, highest first. Ties share no rank: labels break them. */
-export function analyze(groups: GroupStats[], spec: NormalizationSpec) {
+/**
+ * Rank groups by absolute numerator and by each valid rate, highest first. Ties share no rank: labels break them.
+ * With sample settings, every rate gets a sample check, and `rankSufficientOnly` leaves small samples unranked.
+ */
+export function analyze(groups: GroupStats[], spec: NormalizationSpec, sample?: SampleSettings) {
   if (new Set(groups.map(group => String(group.group))).size !== groups.length) throw new Error("Duplicate group in the result.");
   const results: GroupResult[] = groups.map(stats => ({
     group: stats.group, label: groupLabel(stats.group), rows: stats.rows, numerator: stats.numerator ?? 0,
     numeratorValid: stats.numeratorValid, absoluteRank: 0,
-    rates: spec.denominators.map((item, index) => ({ ...rateFor(stats, stats.denominators[index], item.mode, spec.scale), rank: null, shift: null })),
+    rates: spec.denominators.map((item, index) => {
+      const rate = rateFor(stats, stats.denominators[index], item.mode, spec.scale);
+      return { ...rate, rank: null, shift: null, ...sample && { sample: rateSample(stats.rows, rate, sample) } };
+    }),
   }));
   [...results].sort((a, b) => b.numerator - a.numerator || byLabel(a, b)).forEach((result, index) => { result.absoluteRank = index + 1; });
   spec.denominators.forEach((_, index) => {
-    results.filter(result => result.rates[index].status === "valid")
+    results.filter(result => result.rates[index].status === "valid" &&
+      (!sample?.rankSufficientOnly || result.rates[index].sample?.status === "sufficient"))
       .sort((a, b) => b.rates[index].rate! - a.rates[index].rate! || byLabel(a, b))
       .forEach((result, position) => {
         const rate = result.rates[index];
@@ -196,9 +204,9 @@ export function repeatsWithinGroups(groups: GroupStats[], index: number) {
   return repeated.length > 0 && repeated.every(stats => stats.denominators[index].valid === stats.rows && stats.denominators[index].distinct === 1);
 }
 
-/** Largest valid rate over the smallest, minus one. Null with fewer than two valid positive rates. */
+/** Largest ranked rate over the smallest, minus one. Null with fewer than two ranked positive rates. */
 export function relativeSpread(results: GroupResult[], index: number) {
-  const rates = results.map(result => result.rates[index]).filter(rate => rate.status === "valid").map(rate => rate.rate!);
+  const rates = results.map(result => result.rates[index]).filter(rate => rate.rank !== null).map(rate => rate.rate!);
   if (rates.length < 2) return null;
   const low = Math.min(...rates);
   const high = Math.max(...rates);
@@ -218,6 +226,23 @@ export function finding(results: GroupResult[], spec: NormalizationSpec, index: 
   return (leader === normalized
     ? `${leader.label} leads in both absolute ${spec.numerator} and ${label}.`
     : `${leader.label} leads in absolute ${spec.numerator}, while ${normalized.label} leads in ${label}.`) + summary;
+}
+
+/** A warning when the top rate rests on a small sample, and a count of rates left unranked for that reason. */
+export function sampleFinding(results: GroupResult[], spec: NormalizationSpec, index: number, sample: SampleSettings) {
+  const minimum = sample.minimum.toLocaleString("en-US");
+  const unit = sample.basis === "rows" ? "rows" : spec.denominators[index].field;
+  const sentences: string[] = [];
+  const top = results.find(result => result.rates[index].rank === 1);
+  const check = top?.rates[index].sample;
+  if (top && check && check.status !== "sufficient") {
+    sentences.push(check.status === "insufficient"
+      ? `${top.label} has the highest rate, but it rests on ${check.size!.toLocaleString("en-US")} ${unit}, below the minimum of ${minimum}.`
+      : `${top.label} has the highest rate, but its sample size is unknown.`);
+  }
+  const small = results.filter(result => result.rates[index].status === "valid" && result.rates[index].rank === null).length;
+  if (small) sentences.push(`${plural(small, "group")} with fewer than ${minimum} ${unit} ${small === 1 ? "is" : "are"} not ranked.`);
+  return sentences.join(" ");
 }
 
 /** Suggested settings from the current view: its group and measure when they fit, then the next numeric field. */
@@ -240,16 +265,18 @@ const statusLabels: Record<Status, string> = {
 export const statusLabel = (status: Status) => statusLabels[status];
 
 /** Rows for the CSV export, one per group in absolute rank order, with an all-groups row first. */
-export function normalizationRows(results: GroupResult[], all: Overall, spec: NormalizationSpec) {
+export function normalizationRows(results: GroupResult[], all: Overall, spec: NormalizationSpec, sample?: SampleSettings) {
+  const sampleHeader = (prefix: string) => sample ? [prefix + " sample size", prefix + " sample check"] : [];
+  const sampleCells = (rate: Rate) => sample ? [rate.sample?.size ?? "", rate.sample ? sampleLabel(rate.sample.status) : ""] : [];
   const header = [spec.dimension, "Rows", `Absolute ${spec.numerator}`, "Numerator valid rows", "Absolute rank",
     ...spec.denominators.flatMap((item, index) => {
       const prefix = `Denominator ${index + 1} (${item.field}, ${item.mode === "sum" ? "sum of rows" : "one value per group"})`;
-      return [prefix + " value", prefix + " rate", prefix + " rank", prefix + " rank shift", prefix + " status"];
+      return [prefix + " value", prefix + " rate", prefix + " rank", prefix + " rank shift", prefix + " status", ...sampleHeader(prefix)];
     })];
   return [header,
     ["All groups", all.rows, all.numerator, all.numeratorValid, "", ...all.rates.flatMap(rate =>
-      [rate.denominator ?? "", rate.rate ?? "", "", "", statusLabel(rate.status)])],
+      [rate.denominator ?? "", rate.rate ?? "", "", "", statusLabel(rate.status), ...sample ? ["", ""] : []])],
     ...results.map(result => [result.label, result.rows, result.numerator, result.numeratorValid, result.absoluteRank,
-      ...result.rates.flatMap(rate => [rate.denominator ?? "", rate.rate ?? "", rate.rank ?? "", rate.shift ?? "", statusLabel(rate.status)])]),
+      ...result.rates.flatMap(rate => [rate.denominator ?? "", rate.rate ?? "", rate.rank ?? "", rate.shift ?? "", statusLabel(rate.status), ...sampleCells(rate)])]),
   ];
 }

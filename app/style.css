@@ -215,3 +215,7 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
 .normalization .segment-note { color:var(--sub); font-weight:400; font-size:.8rem; }
 .normalization-table td[data-status]:not([data-status="valid"]) { color:var(--hot); }
 .normalization-table tr[data-level="1"] th { font-weight:600; }
+.sample-panel .filter-form { margin-bottom: 12px; }
+.filter-form label.check { display:flex; gap:.5rem; align-items:center; min-height:41px; }
+.sample-summary { border-left: 3px solid var(--accent); padding: 4px 12px; }
+td[data-sample="insufficient"],td[data-sample="empty"],td[data-sample="unknown"] { color:var(--hot); }

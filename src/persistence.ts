@@ -1,4 +1,5 @@
 import { projectSchema, type Project, type Result, type Threshold } from "./contracts";
+import { pointSample, sampleLabel, type SampleSettings } from "./sample";
 import { digest, maxFileSize } from "./database";
 import { datasetRevision, describe, type Selection } from "./query";
 
@@ -72,11 +73,13 @@ export function csvCell(value: string | number | null) {
   return '"' + neutral.replaceAll('"', '""') + '"';
 }
 
-export function exportTable(result: Result, threshold?: Threshold) {
-  const data = [["Key", "Group", "Value", "Rows", "Denominator", ...(threshold ? ["Rule", "Threshold", "Decision", "Margin"] : [])],
+export function exportTable(result: Result, threshold?: Threshold, sample?: SampleSettings) {
+  const data = [["Key", "Group", "Value", "Rows", "Denominator", ...(sample ? ["Minimum sample", "Sample check"] : []),
+    ...(threshold ? ["Rule", "Threshold", "Decision", "Margin"] : [])],
     ...result.points.map(p => {
       const decision = threshold && thresholdPoint(p, threshold);
       return [p.key, p.group, p.value, p.rows, p.denominator,
+        ...(sample ? [sample.minimum, sampleLabel(pointSample(p, sample.minimum).status)] : []),
         ...(threshold && decision ? [threshold.operator === "at_least" ? "At least" : "At most",
           threshold.target, decision.status, decision.margin] : [])];
     })];

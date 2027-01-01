@@ -14,6 +14,8 @@ import { activeThreshold, thresholdPoint } from "./threshold";
 import { ReliabilityBadge, ReliabilityScope } from "./reliability-ui";
 import { defaultQualityRules } from "./reliability";
 import { ThresholdPanel } from "./threshold-panel";
+import { SamplePanel } from "./sample-panel";
+import { isRateQuery, pointSample, sampleFor, sampleLabel, type SampleSettings } from "./sample";
 import { DecompositionPanel } from "./decomposition-panel";
 import { NormalizationPanel } from "./normalization-panel";
 import { januaryEarthquakes, retailMonthlySales } from "./demo-art";
@@ -139,6 +141,8 @@ function Evidence({ result }: { result: Result }) {
     {selection && <div className="selected"><strong>{selection.key} {selection.group}</strong><button onClick={() => choose()}>Clear selection</button></div>}
     <dl><dt>Method</dt><dd>{describe(query)}</dd><dt>Value</dt><dd>{number(summary?.value)} {query.unit}</dd>
       <dt>Contributing rows</dt><dd>{number(summary?.denominator)} of {number(summary?.rows)}</dd>
+      {summary && isRateQuery(query) && <><dt>Sample check</dt><dd>{sampleLabel(pointSample(summary, sampleFor(project).minimum).status)}:
+        {" "}{pointSample(summary, sampleFor(project).minimum).detail}</dd></>}
       {summary?.numerator != null && <><dt>Numerator</dt><dd>{number(summary.numerator)}</dd></>}
       <dt>Source columns</dt><dd>{[query.x, query.measure, query.group, query.size].filter(Boolean).join(", ")}</dd>
       <dt>Dataset</dt><dd>{project.dataset.name}</dd><dt>Missing measures</dt><dd>{query.missing === "exclude" ? "Excluded" : "Treated as zero"}</dd>
@@ -147,7 +151,7 @@ function Evidence({ result }: { result: Result }) {
   </aside>;
 }
 
-function PointTable({ result, threshold }: { result: Result; threshold?: Threshold }) {
+function PointTable({ result, threshold, sample }: { result: Result; threshold?: Threshold; sample?: SampleSettings }) {
   const { choose, selection } = useWorkspace();
   const [page, setPage] = useState(0);
   const pageSize = 20;
@@ -157,11 +161,13 @@ function PointTable({ result, threshold }: { result: Result; threshold?: Thresho
     {result.truncated && <p className="muted">Showing the first 5,000 ordered groups. Summary totals include all matching groups.</p>}
     {result.points.length ? <>
       <div className="table-scroll" tabIndex={0} aria-label="Chart data table" role="region">
-        <table><thead><tr>{["X", "Group", "Value", "Rows", ...(threshold ? ["Decision"] : [])].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
+        <table><thead><tr>{["X", "Group", "Value", "Rows", ...(sample ? ["Valid values", "Sample"] : []), ...(threshold ? ["Decision"] : [])].map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
           <tbody>{result.points.slice(current * pageSize, (current + 1) * pageSize).map(point => <tr key={JSON.stringify([point.key, point.group])}>
             <th scope="row"><button className="cell-button" aria-pressed={selection?.key === point.key && selection?.group === point.group}
               aria-label={`Inspect ${point.key}${point.group ? ", " + point.group : ""}`} onClick={() => choose(point)}>{point.key}</button></th>
-            <td>{point.group || "—"}</td><td>{number(point.value)}</td><td>{number(point.rows)}</td>{threshold && <td>{thresholdPoint(point, threshold).status}</td>}
+            <td>{point.group || "—"}</td><td>{number(point.value)}</td><td>{number(point.rows)}</td>
+            {sample && <><td>{number(point.denominator)}</td><td data-sample={pointSample(point, sample.minimum).status}>{sampleLabel(pointSample(point, sample.minimum).status)}</td></>}
+            {threshold && <td>{thresholdPoint(point, threshold).status}</td>}
           </tr>)}</tbody></table>
       </div>
       {pages > 1 && <div className="button-row table-nav"><button disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button>
@@ -203,6 +209,8 @@ function Analysis({ explore }: { explore: boolean }) {
     {result && <>
       {explore && <ThresholdPanel project={project} result={result}
         onChange={threshold => updateProject(previous => ({ ...previous, threshold }))} />}
+      {explore && <SamplePanel project={project} result={result}
+        onChange={sample => updateProject(previous => ({ ...previous, sample }))} />}
       <ReliabilityBadge />
       <div className="metrics" aria-label="Query summary"><Metric title={selection ? "Selected value" : describe(query)} value={number(summary?.value) + (query.unit ? " " + query.unit : "")} />
         <Metric title="Matching rows" value={number(summary?.rows)} /><Metric title="Contributing rows" value={number(summary?.denominator)} /></div>
@@ -240,7 +248,7 @@ function Analysis({ explore }: { explore: boolean }) {
       </section>}
       {explore && <DecompositionPanel />}
       {explore && <NormalizationPanel />}
-      <PointTable result={result} threshold={threshold} />
+      <PointTable result={result} threshold={threshold} sample={isRateQuery(query) ? sampleFor(project) : undefined} />
       <section className="panel"><h2>{selection ? "Selected records" : "Matching records"}</h2>
         {selection && !drill ? <p role="status">Finding source records</p> : <Table label="Matching source records" rows={(selection ? drill : result)?.records ?? []} />}
       </section>
@@ -309,7 +317,7 @@ function Exports() {
     <section className="panel"><h2>Downloads</h2><div className="button-row">
       <button className="primary" onClick={() => void save()}>Save workspace</button>
       <button onClick={() => void exportAction(() => exportProject(snapshot))}>Download project JSON</button>
-      <button disabled={!result} onClick={() => result && exportTable(result, activeThreshold(project))}>Download aggregates CSV</button>
+      <button disabled={!result} onClick={() => result && exportTable(result, activeThreshold(project), isRateQuery(project.query) ? sampleFor(project) : undefined)}>Download aggregates CSV</button>
       <button disabled={!project.cards.length} onClick={() => void exportAction(async () => {
         const { renderChartSvg } = await import("./chart");
         await exportStory(project, card => renderChartSvg(card.evidence.query, card.points));
