@@ -15,7 +15,7 @@ test("dashboard links the year, economy, chart, map, and export", async ({ page 
   await expect(year).toHaveValue("2024");
   await expect(metrics).toContainText("31,121");
   await expect(page.getByRole("region", { name: "Generation mix" })).toContainText("2024");
-  await expect(page.getByRole("region", { name: "What drove the change?" })).toContainText("2024 vs. 2023");
+  await expect(page.getByRole("region", { name: "What drove the change?" })).toContainText("2024 compared with 2023");
 
   const canvas = page.locator(".grid-timeline canvas").first();
   const bounds = await canvas.boundingBox();

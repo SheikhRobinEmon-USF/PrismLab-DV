@@ -88,11 +88,11 @@ export default function Temperature({ data, citation }: { data: TemperatureData;
     <Metrics items={[
       { label: "Annual anomaly", value: chartFormat(selected[1]), note: year + " vs. 1951–1980" },
       { label: "Trailing 10-year mean", value: decades[focus] == null ? "—" : chartFormat(decades[focus]!), note: "Through " + year },
-      { label: "Warmest year in this release", value: chartFormat(peak[1]), note: String(peak[0]) + " · all years" },
+      { label: "Warmest year in this release", value: chartFormat(peak[1]), note: String(peak[0]) + ", across all years" },
     ]} />
     <Citation citation={citation} rows={rows} />
     <div className="case-panels">
-      <Panel wide title="A warming trend through time" detail="Annual anomalies in orange · trailing 10-year mean in blue"
+      <Panel wide title="A warming trend through time" detail="Annual anomalies in orange, trailing 10-year mean in blue"
         evidence={{ caption: "NASA GISTEMP annual anomalies", columns: ["Year", "Annual anomaly (°C)", "Trailing 10-year mean (°C)"],
           rows: rangeRows.map((row, index) => [row[0], row[1], decades[rows.length - rangeRows.length + index]?.toFixed(3)]) }}
         controls={ranges.length > 1 && <Toggle options={ranges} label="Temperature date range" value={range} choose={value => {

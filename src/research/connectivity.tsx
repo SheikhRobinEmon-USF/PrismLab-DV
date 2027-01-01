@@ -48,17 +48,17 @@ export default function Connectivity({ data }: { data: ConnectivityData }) {
         ...years.map(key => [+key, area.values[key], world.values[key]])]} />
     </div>
     <Metrics items={[
-      { label: area.name + " online", value: percentage(observation), note: year + " · share of population" },
+      { label: area.name + " online", value: percentage(observation), note: "Share of population, " + year },
       { label: "World online", value: percentage(global), note: "Published population-weighted aggregate" },
       { label: "Five-year change", value: observation == null || baseline == null ? "—" : signed(observation - baseline) + " pp", note: `${area.name} · ${+year - 5}–${year}` },
     ]} />
     <div className="case-panels connectivity-panels">
-      <Panel title="The expansion of internet use" detail={area.name + " · solid line / World · dashed line"}
+      <Panel title="The expansion of internet use" detail={area.name + " as a solid line, World as a dashed line"}
         evidence={{ caption: "World Bank / ITU internet adoption", columns: ["Year", area.name + " (%)", "World (%)"],
           rows: years.map(key => [key, area.values[key], world.values[key]]) }}>
         <Chart option={trend} label={`Internet use in ${area.name} compared with the world from 2000 to 2024`}
           chooseX={index => { if (years[index]) setYear(years[index]); }} />
-        <p className="case-chart-note">{observation != null && global != null ? `${area.name} vs. the world in ${year} · ${signed(observation - global)} percentage points` : "No comparable observation for the selected year."}</p>
+        <p className="case-chart-note">{observation != null && global != null ? `${area.name} compared with the world in ${year}: ${signed(observation - global)} percentage points` : "No comparable observation for the selected year."}</p>
       </Panel>
       <Panel title="Rank economies" detail={`${comparable.length} comparable economies in ${year}`}
         evidence={{ caption: "World Bank / ITU economy ranking", columns: ["Economy", levels ? "Share online (%)" : "Five-year change (pp)"],

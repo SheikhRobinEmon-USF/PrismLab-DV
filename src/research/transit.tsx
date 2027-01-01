@@ -83,7 +83,7 @@ export default function Transit({ data }: { data: TransitData }) {
           chooseX={index => { if (months[index]) setMonth(months[index]); }} />
         <p className="case-chart-note">{recovery ? "The 100% line indicates the comparable pre-pandemic level. Early-2020 bus estimates warrant extra caution." : "Ridership and vehicle crossings are different measures. Only the selected mode is plotted."}</p>
       </Panel>
-      <Panel title="Recovery by mode" detail={monthName(month) + " · comparable pre-pandemic day"}
+      <Panel title="Recovery by mode" detail={monthName(month) + ", compared with a comparable pre-pandemic day"}
         evidence={{ caption: "MTA recovery levels by mode", columns: ["Mode", "Recovery (%)"],
           rows: ranked.map(item => [item.label, item.share?.toFixed(2)]) }}>
         <ol className="case-rank" aria-label="Transit modes by recovery">{ranked.map(item => <li key={item.id}>
@@ -97,7 +97,7 @@ export default function Transit({ data }: { data: TransitData }) {
         evidence={{ caption: "MTA daily volume by day type", columns: ["Day type", "Mean"],
           rows: [["Weekdays", detail.weekday?.toFixed(1)], ["Weekends", detail.weekend?.toFixed(1)]] }}>
         <Chart option={weekendChart} label={detail.label + " mean daily volume by weekday or weekend"} className="short" />
-        <div className="case-chart-values" style={{ color: ink }}>Weekdays <strong>{format(detail.weekday, 0)}</strong> · Weekends <strong>{format(detail.weekend, 0)}</strong></div>
+        <div className="case-chart-values" style={{ color: ink }}>Weekdays <strong>{format(detail.weekday, 0)}</strong>, weekends <strong>{format(detail.weekend, 0)}</strong></div>
       </Panel>
     </div>
   </>;

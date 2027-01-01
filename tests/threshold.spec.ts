@@ -9,7 +9,7 @@ test("threshold decisions follow the filtered aggregates and survive reload and 
   const panel = page.getByRole("region", { name: "Decision threshold" });
   await panel.getByRole("spinbutton", { name: "Threshold" }).fill("15");
   await panel.getByRole("button", { name: "Apply threshold" }).click();
-  await expect(panel).toContainText("1 meet the rule · 1 outside the rule · 1 without a value");
+  await expect(panel).toContainText("Meet the rule: 1. Outside the rule: 1. Without a value: 1.");
   const table = page.getByRole("region", { name: "Chart data table" });
   await expect(table.getByRole("row").filter({ hasText: "2024-02-01" })).toContainText("Meets rule");
   await expect(table.getByRole("row").filter({ hasText: "2024-03-01" })).toContainText("No value");
@@ -17,7 +17,7 @@ test("threshold decisions follow the filtered aggregates and survive reload and 
   await page.getByLabel("Filter field").selectOption("region");
   await page.getByLabel("Value", { exact: true }).fill("South");
   await page.getByRole("button", { name: "Add filter" }).click();
-  await expect(panel).toContainText("1 meet the rule · 0 outside the rule · 0 without a value");
+  await expect(panel).toContainText("Meet the rule: 1. Outside the rule: 0. Without a value: 0.");
 
   await page.getByRole("button", { name: "Save workspace", exact: true }).click();
   await expect(page.getByText("Workspace saved on this device.")).toBeVisible();
@@ -38,5 +38,5 @@ test("threshold decisions follow the filtered aggregates and survive reload and 
   await panel.getByRole("combobox", { name: "Rule" }).selectOption("at_most");
   await panel.getByRole("spinbutton", { name: "Threshold" }).fill("14");
   await panel.getByRole("button", { name: "Apply threshold" }).click();
-  await expect(panel).toContainText("0 meet the rule · 1 outside the rule · 0 without a value");
+  await expect(panel).toContainText("Meet the rule: 0. Outside the rule: 1. Without a value: 0.");
 });

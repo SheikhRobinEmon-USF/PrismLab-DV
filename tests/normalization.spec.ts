@@ -19,7 +19,7 @@ test("retail sales per order reverse the regional ranking, reconcile, export and
 
   const findings = panel.getByLabel("Denominator findings");
   await expect(findings).toContainText("East leads in absolute sales_usd, while North leads in sales_usd per orders. 4 of 4 ranked groups change position.");
-  await expect(findings).toContainText("The highest valid rate is 0.13% above the lowest, a narrow gap that may not support a ranking.");
+  await expect(findings).toContainText("The highest ranked rate is 0.13% above the lowest, a narrow gap that may not support a ranking.");
   await expect(panel.getByText(/^Totals check passed: the groups add up/)).toBeVisible();
   await expect(panel.getByRole("link", { name: /Data reliability/ })).toContainText("Review required");
 
@@ -131,7 +131,7 @@ test("a missing group stays distinct from a literal Unknown group, and tiny rate
   const panel = page.getByRole("region", { name: "Denominator sensitivity" });
   await panel.getByRole("button", { name: "Compare denominators" }).click();
   await expect(panel.getByRole("list", { name: "Ranking by cases per population" }).getByRole("listitem"))
-    .toHaveText([/^Unknown \(missing\) \(same\)\s*0\.000005$/, /^Unknown \(same\)\s*0\.000003$/, /^West \(same\)\s*0\.0000005$/]);
+    .toHaveText([/^Unknown \(missing\) \(same\), small sample\s*0\.000005$/, /^Unknown \(same\), small sample\s*0\.000003$/, /^West \(same\), small sample\s*0\.0000005$/]);
   const table = panel.getByRole("region", { name: "Denominator comparison" });
   await expect(table.getByRole("button", { name: "Inspect source rows for Unknown", exact: true })).toHaveCount(1);
   await table.getByRole("button", { name: "Inspect source rows for Unknown (missing)", exact: true }).click();

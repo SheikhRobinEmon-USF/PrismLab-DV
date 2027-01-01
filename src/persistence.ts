@@ -95,11 +95,11 @@ export async function exportStory(project: Project, renderChart: (card: Project[
   for (const card of project.cards) {
     const chart = await renderChart(card);
     const article = `<article><h2>${htmlText(card.title)}</h2><p>${htmlText(card.claim)}</p>
-      <p>${htmlText(card.evidence.method)}: ${htmlText(card.evidence.value)} ${htmlText(card.evidence.query.unit)}
-      · ${card.evidence.rows} matching rows</p>
+      <p>${htmlText(card.evidence.method)}: ${htmlText(card.evidence.value)} ${htmlText(card.evidence.query.unit)},
+      from ${card.evidence.rows} matching rows</p>
       <img alt="${htmlText(card.evidence.method)} chart" width="780" height="360" src="data:image/svg+xml,${encodeURIComponent(chart)}">
       <p>${htmlText(card.caveat)}</p><p>${htmlText(card.alternative)}</p>
-      <p>Source: ${htmlText(card.datasetName)} · Dataset SHA-256: ${htmlText(card.evidence.datasetDigest)}</p>
+      <p>Source: ${htmlText(card.datasetName)}. Dataset SHA-256: ${htmlText(card.evidence.datasetDigest)}</p>
       <p>Query SHA-256: ${htmlText(card.evidence.queryHash)}</p>
       <pre>${htmlText(JSON.stringify({ query: card.evidence.query, selection: card.evidence.selection }, null, 2))}</pre>
       <table><thead><tr><th>Key</th><th>Group</th><th>Value</th></tr></thead><tbody>

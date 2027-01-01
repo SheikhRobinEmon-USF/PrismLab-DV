@@ -193,11 +193,11 @@ export function NormalizationPanel() {
       {warnings.map(field => <p key={field} className="alert" role="note">{field} looks like a rate or an average. Summing it across rows is not additive, so choose a count or a total instead.</p>)}
       {applied.denominators.map((item, index) => item.mode === "sum" && repeatsWithinGroups(current.groups!, index) &&
         <p key={item.field} className="alert" role="note">{item.field} has one repeated value within every group. If it describes the group, such as a population, choose {modeLabel.constant} so it is not counted once per row.</p>)}
-      <p role="note" className="sample-summary" aria-label="Sample check">
+      <div role="group" aria-label="Sample check" className="sample-summary"><p>
         {applied.denominators.map((item, index) => (applied.denominators.length > 1 ? `${item.field}: ` : "") +
           summaryText(results.map(result => result.rates[index].sample!), sample.minimum, "rate") + " ").join("")}
         Sample size is {sample.basis === "rows" ? "the number of source rows in each group" : "each rate's denominator"}. {significanceNote}
-      </p>
+      </p></div>
       <p className="muted">{query.filters.length ? query.filters.length === 1 ? "1 filter from this view applies." : `${query.filters.length} filters from this view apply.` : "No filters apply."}
         {" "}{number(current.all.rows)} rows in {number(results.length)} {applied.dimension} groups match.</p>
       <div className="button-row">

@@ -28,7 +28,7 @@ export function SamplePanel({ project, result, onChange }: {
       setError("");
       onChange({ minimum, basis: fields.get("basis") === "denominator" ? "denominator" : "rows", rankSufficientOnly: fields.get("rank") === "on" });
     }}>
-      <label>Minimum sample size<input name="minimum" type="number" min={1} step={1} required defaultValue={settings.minimum} /></label>
+      <label>Minimum sample size<input name="minimum" type="number" inputMode="numeric" required defaultValue={settings.minimum} /></label>
       <label>Sample for group rates<select name="basis" defaultValue={settings.basis}>
         <option value="rows">Source rows in the group</option>
         <option value="denominator">The rate&apos;s denominator</option>

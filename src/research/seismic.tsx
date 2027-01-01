@@ -105,13 +105,13 @@ export default function Seismic({ data }: { data: SeismicData }) {
           <a href={`https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(select[0])}/executive`} target="_blank" rel="noreferrer">USGS event record</a>
         </div> : <p className="case-chart-note">No events meet this magnitude and year filter.</p>}
       </Panel>
-      <Panel title="How much counts vary by year" detail={`Magnitude ≥${minimum} · select a year to filter the map`}
+      <Panel title="How much counts vary by year" detail={`Magnitude ${minimum} and above. Select a year to filter the map.`}
         evidence={{ caption: "USGS catalog events by year", columns: ["Year", "Events"], rows: years.map((year, index) => [year, counts[index]]) }}>
         <Chart option={timeline} label="Earthquake catalog events grouped by calendar year for the selected minimum magnitude"
           chooseX={index => { if (years[index]) setFilterYear(years[index]); }} />
         <p className="case-chart-note">{year ? `${counts[+year - 2000]} qualifying events in ${year}` : `${format(threshold.length, 0)} events across 26 calendar years`}</p>
       </Panel>
-      <Panel title="How deep were the events?" detail={(year || "2000–2025") + " · catalog depth bands"}
+      <Panel title="How deep were the events?" detail={"Catalog depth bands, " + (year || "2000–2025")}
         evidence={{ caption: "USGS catalog events by depth", columns: ["Depth band", "Events"], rows: depth.map(item => [item.name, item.count]) }}>
         <Chart option={depthChart} label="Selected earthquakes in shallow, intermediate and deep bands" className="short" />
         <div className="case-chart-values">{depth.map(item => <span key={item.name}>{item.name} <strong>{format(item.count, 0)}</strong></span>)}</div>

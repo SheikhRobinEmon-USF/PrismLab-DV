@@ -37,7 +37,7 @@ export function ThresholdPanel({ project, result, onChange }: {
     {project.threshold && !rule && <p role="status">This rule is paused because the analysis definition changed. Review the threshold and apply it to the current analysis.</p>}
     {rule && counts && <div role="status" className="threshold-summary">
       <p><strong>{rule.operator === "at_least" ? "At least" : "At most"} {rule.target}{unit}</strong></p>
-      <p><strong>{number(counts.meets)}</strong> meet the rule · <strong>{number(counts.outside)}</strong> outside the rule · <strong>{number(counts.unavailable)}</strong> without a value</p>
+      <p>Meet the rule: <strong>{number(counts.meets)}</strong>. Outside the rule: <strong>{number(counts.outside)}</strong>. Without a value: <strong>{number(counts.unavailable)}</strong>.</p>
       {result.truncated && <p>Counts cover the first {number(result.points.length)} ordered groups shown.</p>}
     </div>}
   </section>;

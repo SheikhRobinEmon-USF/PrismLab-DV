@@ -235,9 +235,9 @@ function Analysis({ explore }: { explore: boolean }) {
         {comparison && baselineError && <p role="alert">Baseline unavailable. {baselineError}</p>}
         {comparison && baseline && <>
           <div className="comparison">
-            <div><h3>Current</h3><p>{describe(query)} · {query.filters.length} filters</p>
+            <div><h3>Current</h3><p>{describe(query)}, {query.filters.length === 1 ? "1 filter" : query.filters.length + " filters"}</p>
               <Chart query={query} points={result.points} dark={dark} /></div>
-            <div><h3>Baseline</h3><p>{describe(comparison)} · {comparison.filters.length} filters</p>
+            <div><h3>Baseline</h3><p>{describe(comparison)}, {comparison.filters.length === 1 ? "1 filter" : comparison.filters.length + " filters"}</p>
               <Chart query={comparison} points={baseline.points} dark={dark} /></div>
           </div>
           {comparable
@@ -295,8 +295,8 @@ function Storyboard() {
       </>}
       <Chart query={card.evidence.query} points={card.points} dark={dark}
         staleSource={card.evidence.datasetRevision ? card.evidence.datasetRevision !== datasetRevision(dataset) : card.evidence.datasetDigest !== dataset.digest} />
-      <div className="fact"><strong>{card.evidence.method} · {number(card.evidence.value)} {card.evidence.query.unit}</strong>
-        <p>{card.datasetName} · {number(card.evidence.rows)} matching rows. {card.evidence.limitations}</p>
+      <div className="fact"><strong>{card.evidence.method}: {number(card.evidence.value)} {card.evidence.query.unit}</strong>
+        <p>{card.datasetName}: {number(card.evidence.rows)} matching rows. {card.evidence.limitations}</p>
         <details><summary>Captured query and provenance</summary><pre>{JSON.stringify(card.evidence, null, 2)}</pre></details>
       </div>
       {presenting ? <><p>{card.caveat}</p><p>{card.alternative}</p></> : <div className="fields narrative">
