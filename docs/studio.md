@@ -9,7 +9,7 @@ The Studio is a browser workspace for exploring a CSV or Parquet file. Select a 
 1. Load the retail example or import a CSV or Parquet file. **Datasets** shows the inferred column types, missing and invalid values, and a preview of the source rows. The earthquake example has latitude and longitude columns for the map.
 2. In **Chart composer**, choose a measure, an aggregation and one of six chart types, then set a time grain or add filters. A histogram needs a numeric X field, and a map needs latitude and longitude columns.
 3. In **Linked analysis**, select a chart value or a row in the chart data table. The evidence inspector, the contributing-rows chart and the source records update to match. You can apply a time window, or capture a baseline and compare it with a second set of filters.
-4. Also in **Linked analysis**, use [driver decomposition](#driver-decomposition) to split a change between two periods, and [denominator sensitivity](#denominator-sensitivity) to check whether a ranking holds as a rate.
+4. Also in **Linked analysis**, use [driver decomposition](#driver-decomposition) to split a change between two periods, [denominator sensitivity](#denominator-sensitivity) to check whether a ranking holds as a rate, and [minimum sample](#minimum-sample) to flag rates built from few observations.
 5. Add a chart to the **Storyboard**, write a claim, a caveat and an alternative explanation, then present the cards.
 6. In **Export & provenance**, save the workspace to browser storage or download the project JSON, the chart as PNG or SVG, the aggregates as CSV, or the story as one HTML file. Importing the project JSON restores the workspace.
 
@@ -46,6 +46,22 @@ A rate can rank groups differently from the total it is built from. **Denominato
 - **Evidence.** The totals are checked against an independent query. Each group can open its source rows. The CSV export lists each group's values, rates, ranks and statuses, and the calculation definition export records the settings, filters, formulas, results and SQL.
 
 **Example.** In the retail example, East has the highest total `sales_usd` (476,556) and North the lowest (307,680). Per order the order reverses: North 84.30, South 84.23, West 84.20 and East 84.18. The highest rate is only 0.13% above the lowest, so the panel warns that the gap is too small to support a ranking.
+
+## Minimum sample
+
+A rate of 80% from 5 visitors looks as decisive as 45% from 2,000. **Minimum sample** in Linked analysis shows the sample size behind every average and group rate and flags those below a minimum you set. The default minimum is 30.
+
+![Minimum sample settings with the retail example counted in orders](screenshots/minimum-sample-settings.png)
+
+- **What is checked.** Chart averages, and every rate in denominator sensitivity. Sums, counts, minimums and maximums are not rates, so they are not checked.
+- **Sample size.** For a chart average, the sample is the number of valid values behind it. With the zero policy for missing values, missing values count as observations. For a group rate, choose either the group's source rows or the rate's own denominator. Use the denominator when each row already counts many observations, such as orders or visitors. A denominator used this way must be a whole number.
+- **Checks.** Each value gets one of four checks: **Sufficient sample** (at least the minimum), **Below minimum sample**, **No observations** (a sample of zero) or **Sample unknown** (the rate itself is invalid, or the denominator is not a whole count).
+- **Ranking.** By default, small samples stay in the rate ranking and are marked "small sample". If the top rate rests on a small sample, the finding says so. With **Rank only rates that meet the minimum**, those groups are listed as not ranked and the remaining ranks are recalculated.
+- **Evidence.** The chart data table, the evidence inspector and the aggregates CSV show the check for each average. The rates CSV adds the sample size and check for each denominator, and the calculation definition export records the settings. The settings are saved with the workspace and project JSON.
+
+Meeting the minimum means there are enough observations to read a value. It is not a significance test, and two rates that both pass can still differ only by chance.
+
+**Example.** In the retail example, each region has 24 monthly rows, so by source rows all four per-order rates are below the default minimum of 30, and the panel notes that North's leading rate rests on 24 rows. Counted in orders, every region passes: North has 3,650 orders, South 4,321, West 4,991 and East 5,661. With a minimum of 4,500 orders and ranking limited to sufficient samples, only West (84.2044) and East (84.1823) are ranked.
 
 ## Data and limits
 

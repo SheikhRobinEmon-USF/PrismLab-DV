@@ -3,7 +3,7 @@ export const asset = (name: string) => base + "/" + name;
 export const demos = {
   retail: {
     name: "Retail performance", file: "retail.csv", source: "PrismLab synthetic retail fixture",
-    license: "CC0-1.0", description: "Monthly fictional retail performance across four regions.",
+    license: "CC0-1.0", description: "Synthetic monthly retail sales for four regions and two channels.",
   },
   earthquakes: {
     name: "Global earthquakes", file: "earthquakes.parquet",

@@ -1,7 +1,7 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'prismlab-' + scope.pathname + ':';
-const cacheName = cachePrefix + '1b79ef7ee7b86bd4';
+const cacheName = cachePrefix + '243bd7937d273686';
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) {

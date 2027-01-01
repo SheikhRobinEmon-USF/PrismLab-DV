@@ -98,7 +98,7 @@ function DemoArt({ variant }: { variant: Demo }) {
       ? <div className="art-bars">{retailMonthlySales.map((value, index) => <i key={index} style={{ height: (value / peak) * 100 + "%" }} />)}</div>
       : <div className="art-dots">{januaryEarthquakes.map(([lon, lat, mag], index) => <i key={index}
         style={{ left: ((lon + 340) % 360) / 3.6 + "%", top: (75 - lat) / 1.4 + "%", width: 2 + (mag - 5) * 3, height: 2 + (mag - 5) * 3 }} />)}</div>}
-    <div className="art-label">{variant === "retail" ? "Retail sales by month, 2024" : "Earthquakes of magnitude 5+, January 2024"}</div>
+    <div className="art-label">{variant === "retail" ? "Monthly sales, 2024" : "M5+ events, January 2024"}</div>
   </div>;
 }
 

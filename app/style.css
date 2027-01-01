@@ -217,5 +217,6 @@ pre { background:var(--pressed); border-radius:7px; padding:.65rem; white-space:
 .normalization-table tr[data-level="1"] th { font-weight:600; }
 .sample-panel .filter-form { margin-bottom: 12px; }
 .filter-form label.check { display:flex; gap:.5rem; align-items:center; min-height:41px; }
+.filter-form label.check input { flex:none; width:18px; height:18px; min-height:0; margin:0; padding:0; accent-color:var(--accent); }
 .sample-summary { border-left: 3px solid var(--accent); padding: 4px 12px; }
 td[data-sample="insufficient"],td[data-sample="empty"],td[data-sample="unknown"] { color:var(--hot); }

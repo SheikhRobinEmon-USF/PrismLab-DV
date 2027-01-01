@@ -25,6 +25,7 @@ Each case reads a committed data snapshot with recorded checksums, and every cha
 - Compare a filtered view against a baseline, and flag aggregates above or below a threshold.
 - Break a change in a sum or count between two periods down by one or two dimensions (driver decomposition).
 - Check whether a ranking by total still holds per order, per person or per another denominator (denominator sensitivity).
+- Flag averages and rates that rest on too few observations, with a minimum sample size you set (minimum sample).
 - Save charts to a storyboard with a claim and caveat, then export the project as JSON, the chart as PNG or SVG, or the story as a single HTML file.
 
 ## Documentation
